@@ -740,6 +740,42 @@ namespace MinorShift.Emuera.Api
 			return ApplyConfigEntry(key, value);
 		}
 
+		/// <summary>
+		/// 選べるフォント名の一覧。ゲームの font/ と共通フォント置き場を
+		/// 両方走査し、ファミリ名で返す (emuera.config にはこの名前を書く)。
+		/// </summary>
+		public static IReadOnlyList<string> GetAvailableFonts(string gameDir)
+		{
+			var set = new List<string>();
+			try { Program.Initialize(gameDir); } catch { return Array.Empty<string>(); }
+
+			foreach (var dir in new[] { Program.FontDir, Program.SharedFontDir })
+			{
+				if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
+				foreach (var path in Directory.EnumerateFiles(dir, "*", new EnumerationOptions
+				{
+					RecurseSubdirectories = true, IgnoreInaccessible = true,
+				}))
+				{
+					var ext = Path.GetExtension(path);
+					if (!ext.Equals(".ttf", StringComparison.OrdinalIgnoreCase)
+						&& !ext.Equals(".otf", StringComparison.OrdinalIgnoreCase)
+						&& !ext.Equals(".ttc", StringComparison.OrdinalIgnoreCase))
+						continue;
+					try
+					{
+						// 端末に入っているフォント名を直接読む
+						using var tf = SkiaSharp.SKTypeface.FromFile(path);
+						if (tf != null && !string.IsNullOrEmpty(tf.FamilyName) && !set.Contains(tf.FamilyName))
+							set.Add(tf.FamilyName);
+					}
+					catch { }
+				}
+			}
+			set.Sort(StringComparer.OrdinalIgnoreCase);
+			return set;
+		}
+
 		static IReadOnlyList<ConfigEntry> CollectConfigEntries()
 		{
 			var list = new List<ConfigEntry>();

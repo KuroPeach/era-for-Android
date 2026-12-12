@@ -33,7 +33,11 @@ public sealed class ConfigActivity:Activity
   {
    var items=EmueraEngine.ReadConfigFile(gamePath)
     .Select(e=>new{k=e.Key,text=e.Text,v=e.Value,kind=e.Kind,opts=e.Options}).ToArray();
-   Platform.Send(this,web,"configs",new{title=gameTitle,items,error=(string?)null});
+   // 字體可選項：遊戲 font/ 與共用字體池兩處都掃
+   string[] fonts;
+   try { fonts=EmueraEngine.GetAvailableFonts(gamePath).ToArray(); }
+   catch { fonts=Array.Empty<string>(); }
+   Platform.Send(this,web,"configs",new{title=gameTitle,items,fonts,error=(string?)null});
   }
   catch(Exception e)
   {

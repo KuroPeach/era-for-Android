@@ -1,4 +1,4 @@
-// andEmuera: 上流 Program.cs の置き換え。
+﻿// andEmuera: 上流 Program.cs の置き換え。
 //
 // 上流の Program は「WinForms のエントリポイント」と「ゲームフォルダのパス群を保持する静的クラス」を
 // 兼ねている。Android 版では前者が不要なので、パス群と実行モードのフラグだけをここで持ち、
@@ -35,13 +35,47 @@ namespace MinorShift.Emuera
 		/// 見つからず、端末の比例フォントに落ちる。すると PRINTC が桁揃えに使う半角スペースが
 		/// 半角文字より狭くなり、詰めたスペースを全部剥がされて選択肢が横に繋がってしまう。
 		/// </summary>
+		/// <summary>
+		/// 全アプリ共通のフォント置き場。ゲーム側の font/ を優先し、
+		/// 見つからないフォントだけここから拾う。
+		/// 実機では /sdcard/emuera/fonts。無くても動く。
+		/// </summary>
+		public static string? SharedFontDir
+		{
+			get
+			{
+				foreach (var baseDir in new[]
+				{
+					"/sdcard/emuera/fonts",
+					"/storage/emulated/0/emuera/fonts",
+				})
+				{
+					try { if (Directory.Exists(baseDir)) return baseDir; } catch { }
+				}
+				return null;
+			}
+		}
+
 		public static int LoadGameFonts()
 		{
-			if (!Directory.Exists(FontDir))
+			int n = LoadFontsFrom(FontDir);
+			// 共通ディレクトリは「追加」であって置換ではない。
+			// 同名フォントがあっても PrivateFontCollection は先に入れたものを優先するので、
+			// ゲーム側の font/ が勝つ。
+			string? shared = SharedFontDir;
+			if (shared != null)
+				n += LoadFontsFrom(shared);
+			return n;
+		}
+
+		static int LoadFontsFrom(string dir)
+		{
+			if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
 				return 0;
 
 			// 上流の FontFactory は PrivateFontCollection を名前一致で走査するので、そちらにも入れる
-			foreach (string path in Directory.EnumerateFiles(FontDir, "*", new EnumerationOptions
+			int count = 0;
+			foreach (string path in Directory.EnumerateFiles(dir, "*", new EnumerationOptions
 			{
 				RecurseSubdirectories = true,
 				IgnoreInaccessible = true,
@@ -50,11 +84,14 @@ namespace MinorShift.Emuera
 				string ext = Path.GetExtension(path);
 				if (ext.Equals(".ttf", System.StringComparison.OrdinalIgnoreCase) ||
 					ext.Equals(".otf", System.StringComparison.OrdinalIgnoreCase))
-					GlobalStatic.Pfc.AddFontFile(path);
+				{
+					try { GlobalStatic.Pfc.AddFontFile(path); count++; } catch { }
+				}
 			}
 
 			// ttc や、config のフォント名がファミリ名と違う場合はこちらが拾う
-			return System.Drawing.FontResolver.RegisterDirectory(FontDir);
+			try { System.Drawing.FontResolver.RegisterDirectory(dir); } catch { }
+			return count;
 		}
 
 		public static void SetDirPaths(string exeDir)

@@ -161,7 +161,7 @@ const CONFIG_CN={
 };
 
 const $=id=>document.getElementById(id);
-let items=[],q='';
+let items=[],q='',fonts=[];
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),2200)}
 function label(it){return CONFIG_CN[it.k]||it.text||it.k}
@@ -173,6 +173,13 @@ function render(){
   if(it.kind==='bool'){
    const on=/^(1|true|yes|はい)$/i.test(it.v||'');
    return `<div class="item">${name}<button class="sw" role="switch" aria-checked="${on}" data-k="${esc(it.k)}" data-kind="bool" aria-label="${esc(label(it))}"></button></div>`;
+  }
+  // 字体项：优先用扫描到的字体列表，比手打名字可靠
+  if(it.k==='FontName'&&fonts.length){
+   const cur=String(it.v||'');
+   const opts=fonts.map(f=>`<option value="${esc(f)}"${f===cur?' selected':''}>${esc(f)}</option>`).join('');
+   const extra=(cur&&!fonts.includes(cur))?`<option value="${esc(cur)}" selected>${esc(cur)}（当前）</option>`:'';
+   return `<div class="item">${name}<select class="sel" data-k="${esc(it.k)}" data-kind="text" aria-label="${esc(label(it))}">${extra}${opts}</select></div>`;
   }
   if(it.kind==='enum'&&it.opts&&it.opts.length){
    const opt=it.opts.map(o=>`<option value="${esc(o)}"${String(o).toUpperCase()===String(it.v||'').toUpperCase()?' selected':''}>${esc(o)}</option>`).join('');
@@ -220,7 +227,7 @@ $('q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
 window.Era={
  configs:d=>{
   if(d.error){$('list').innerHTML='<div class="empty">'+esc(d.error)+'</div>';return}
-  items=d.items||[];$('title').textContent=d.title?d.title+' 的配置':'游戏配置';render();
+  items=d.items||[];fonts=d.fonts||[];$('title').textContent=d.title?d.title+' 的配置':'游戏配置';render();
  },
  saved:r=>{if(r&&r.ok)toast('已保存');else toast('保存失败')}
 };
