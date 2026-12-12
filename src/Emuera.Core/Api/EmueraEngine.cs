@@ -567,19 +567,22 @@ namespace MinorShift.Emuera.Api
 
 			long gen = console!.LastButtonGeneration;
 			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
-			// 表示されている範囲を出す。底はスクロール位置から決まる
-			int scrollValue = ScrollState.Value;
-			int bottom = scrollValue - 1;
+			int clientH = ClientSize.Height;
+			// 上流の OnPaint と同じ式で行の Y を出す:
+			//   pointY = 高さ - LineHeight - (bottomLine - lineNo) * LineHeight
+			// ここを (i - top) * lineH にすると上下が反転し、
+			// 出した座標を押しても別の行に当たって「数値を入力」扱いになる。
+			int bottom = ScrollState.Value - 1;
 			if (bottom < 0) bottom = lines.Count - 1;
 			if (bottom > lines.Count - 1) bottom = lines.Count - 1;
-			int visibleRows = Config.WindowY / lineH + 1;
+			int visibleRows = clientH / lineH + 1;
 			int top = bottom - visibleRows;
 			if (top < 0) top = 0;
 
 			var list = new List<ButtonRect>();
 			for (int i = top; i <= bottom && i < lines.Count; i++)
 			{
-				int y = (i - top) * lineH;
+				int y = clientH - lineH - (bottom - i) * lineH;
 				foreach (var b in lines[i].Buttons)
 				{
 					if (!b.IsButton || b.Generation != gen || b.Width <= 0) continue;
@@ -636,10 +639,10 @@ namespace MinorShift.Emuera.Api
 						if (text.Contains(k, StringComparison.Ordinal))
 						{
 							// 中心をクリックする。行の高さから縦位置を求める
-							int idx = i;
-							int bottom = Math.Max(0, ScrollState.Value - 1);
-							int top = Math.Max(0, bottom - (Config.WindowY / lineH + 1));
-							int y = (idx - top) * lineH + lineH / 2;
+							int bottomLine = ScrollState.Value - 1;
+							if (bottomLine < 0) bottomLine = lines.Count - 1;
+							// 上流 OnPaint と同じ式 (下から積む)
+							int y = ClientSize.Height - lineH - (bottomLine - i) * lineH + lineH / 2;
 							var r = Click(b.PointX + b.Width / 2, y, false);
 							return r != EmueraTapResult.NoTarget;
 						}
