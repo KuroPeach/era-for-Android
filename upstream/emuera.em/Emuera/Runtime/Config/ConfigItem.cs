@@ -228,6 +228,9 @@ internal sealed class ConfigItem<T> : AConfigItem
 			if (Enum.TryParse<TextDrawingMode>(str, true, out var result))
 			{
 				((ConfigItem<TextDrawingMode>)(AConfigItem)this).Value = result;
+				// EraFlow: 上流はここで ret を立て忘れているため、値は入るのに
+				// TryParse が常に false を返す。設定画面から書くと「失敗」扱いになる。
+				ret = true;
 			}
 			else
 				throw new CodeEE(Lang.Error.InvalidSpecification.Text);
@@ -237,6 +240,9 @@ internal sealed class ConfigItem<T> : AConfigItem
 			if (Enum.TryParse<ReduceArgumentOnLoadFlag>(str, true, out var result))
 			{
 				((ConfigItem<ReduceArgumentOnLoadFlag>)(AConfigItem)this).Value = result;
+				// EraFlow: 上流はここで ret を立て忘れているため、値は入るのに
+				// TryParse が常に false を返す。設定画面から書くと「失敗」扱いになる。
+				ret = true;
 			}
 			else
 				throw new CodeEE(Lang.Error.InvalidSpecification.Text);
@@ -246,6 +252,9 @@ internal sealed class ConfigItem<T> : AConfigItem
 			if (Enum.TryParse<DisplayWarningFlag>(str, true, out var result))
 			{
 				((ConfigItem<DisplayWarningFlag>)(AConfigItem)this).Value = result;
+				// EraFlow: 上流はここで ret を立て忘れているため、値は入るのに
+				// TryParse が常に false を返す。設定画面から書くと「失敗」扱いになる。
+				ret = true;
 			}
 			else
 				throw new CodeEE(Lang.Error.InvalidSpecification.Text);
@@ -255,6 +264,9 @@ internal sealed class ConfigItem<T> : AConfigItem
 			if (Enum.TryParse<UseLanguage>(str, true, out var result))
 			{
 				((ConfigItem<UseLanguage>)(AConfigItem)this).Value = result;
+				// EraFlow: 上流はここで ret を立て忘れているため、値は入るのに
+				// TryParse が常に false を返す。設定画面から書くと「失敗」扱いになる。
+				ret = true;
 			}
 			else
 				throw new CodeEE(Lang.Error.InvalidSpecification.Text);
@@ -264,6 +276,9 @@ internal sealed class ConfigItem<T> : AConfigItem
 			if (Enum.TryParse<TextEditorType>(str, true, out var result))
 			{
 				((ConfigItem<TextEditorType>)(AConfigItem)this).Value = result;
+				// EraFlow: 上流はここで ret を立て忘れているため、値は入るのに
+				// TryParse が常に false を返す。設定画面から書くと「失敗」扱いになる。
+				ret = true;
 			}
 			else
 				throw new CodeEE(Lang.Error.InvalidSpecification.Text);

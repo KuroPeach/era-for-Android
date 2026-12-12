@@ -10,6 +10,7 @@ using MinorShift.Emuera.Runtime.Config.JSON;
 using MinorShift.Emuera.Runtime.Utils.EvilMask;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -749,14 +750,57 @@ namespace MinorShift.Emuera.Api
 				if (item == null) continue;
 				string value;
 				try { value = item.ValueToString(); } catch { continue; }
-				string kind = item is ConfigItem<bool> ? "bool"
-					: item is ConfigItem<int> or ConfigItem<long> ? "number" : "text";
+				string kind;
+				IReadOnlyList<string>? options = null;
+				if (item is ConfigItem<bool>) kind = "bool";
+				else if (item is ConfigItem<int> or ConfigItem<long>) kind = "number";
+				else if (item is ConfigItem<Color>) kind = "color";
+				else if (IsEnumItem(item))
+				{
+					kind = "enum";
+					options = EnumValuesOf(item);
+				}
+				else kind = "text";
 				string text = pair.Value ?? item.Text ?? pair.Key.ToString();
 				int cut = text.IndexOf('/');
 				if (cut > 0) text = text.Substring(0, cut);
-				list.Add(new ConfigEntry(pair.Key.ToString(), text, value, kind));
+				list.Add(new ConfigEntry(pair.Key.ToString(), text, value, kind, options));
 			}
 			return list;
+		}
+
+		// 設定項目が列挙型かどうか。上流の ConfigItem は
+		// ConfigItem<T> で T が列挙のときだけ選択肢を持つ
+		static bool IsEnumItem(AConfigItem item)
+		{
+			foreach (var t in EnumItemTypes)
+				if (t.IsInstanceOfType(item)) return true;
+			return false;
+		}
+
+		static readonly Type[] EnumItemTypes =
+		[
+			typeof(ConfigItem<TextDrawingMode>),
+			typeof(ConfigItem<DisplayWarningFlag>),
+			typeof(ConfigItem<ReduceArgumentOnLoadFlag>),
+			typeof(ConfigItem<UseLanguage>),
+			typeof(ConfigItem<TextEditorType>),
+		];
+
+		static readonly Dictionary<Type, Type> EnumUnderlying = EnumItemTypes.ToDictionary(
+			t => t, t => t.GetGenericArguments()[0]);
+
+		/// <summary>列挙型の選択肢を文字列で返す。TryParse は大文字小文字を無視する。</summary>
+		static IReadOnlyList<string> EnumValuesOf(AConfigItem item)
+		{
+			foreach (var pair in EnumUnderlying)
+			{
+				if (!pair.Key.IsInstanceOfType(item)) continue;
+				var names = Enum.GetNames(pair.Value);
+				// 数値として有効な順に並べる (GRAPHICS=0, TEXTRENDERER=1, ...)
+				return names.OrderBy(n => (int)Enum.Parse(pair.Value, n)).ToArray();
+			}
+			return Array.Empty<string>();
 		}
 
 		static bool ApplyConfigEntry(string key, string value)
@@ -765,16 +809,13 @@ namespace MinorShift.Emuera.Api
 			AConfigItem? item;
 			try { item = ConfigData.Instance.GetConfigItem(key); } catch { return false; }
 			if (item == null) return false;
+			// TryParse は bool / Color / char / int / long / 列挙 / string を
+			// すべて自前で振り分けてくれる。ここで型ごとに分岐すると
+			// 列挙 (TextDrawingMode など) を取りこぼすので、必ずこれを使う。
 			try
 			{
-				if (item is ConfigItem<bool> b)
-					b.Value = value is "1" or "true" or "True" or "YES" or "Yes" or "はい";
-				else if (item is ConfigItem<int> i && int.TryParse(value, out int iv))
-					i.Value = iv;
-				else if (item is ConfigItem<long> l && long.TryParse(value, out long lv))
-					l.Value = lv;
-				else
-					item.SetValue(value);
+				if (!item.TryParse(value))
+					return false;
 			}
 			catch { return false; }
 			try { return ConfigData.Instance.SaveConfig(); } catch { return false; }
@@ -783,7 +824,14 @@ namespace MinorShift.Emuera.Api
 		// ===== 游戏配置 (emuera.config) 的读写 =====
 
 		/// <summary>設定 1 件分のスナップショット。画面側へはこの形で渡す。</summary>
-		public sealed record ConfigEntry(string Key, string Text, string Value, string Kind);
+		/// <summary>
+		/// 設定 1 件分のスナップショット。
+		/// Kind: "bool" | "number" | "enum" | "color" | "text"
+		/// Options: Kind が "enum" のときの選択肢 (ない場合は空)。
+		/// </summary>
+		public sealed record ConfigEntry(
+			string Key, string Text, string Value, string Kind,
+			IReadOnlyList<string>? Options = null);
 
 		/// <summary>
 		/// 編集可能な設定項目の一覧を返す。

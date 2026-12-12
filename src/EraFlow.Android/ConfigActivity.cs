@@ -32,7 +32,7 @@ public sealed class ConfigActivity:Activity
   try
   {
    var items=EmueraEngine.ReadConfigFile(gamePath)
-    .Select(e=>new{k=e.Key,text=e.Text,v=e.Value,kind=e.Kind}).ToArray();
+    .Select(e=>new{k=e.Key,text=e.Text,v=e.Value,kind=e.Kind,opts=e.Options}).ToArray();
    Platform.Send(this,web,"configs",new{title=gameTitle,items,error=(string?)null});
   }
   catch(Exception e)

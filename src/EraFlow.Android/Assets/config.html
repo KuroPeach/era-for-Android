@@ -27,6 +27,10 @@ button.val{background:var(--surface);border:0;border-radius:12px;padding:8px 12p
 footer{position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:linear-gradient(#f5f7f000,#f5f7f0 40%)}
 .toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,12px);background:#202b1c;color:#eef4e7;padding:10px 16px;border-radius:16px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;max-width:80vw}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.sel{background:var(--surface);border:0;border-radius:12px;padding:8px 12px;font:inherit;font-size:12px;color:var(--primary);max-width:46%}
+.num{display:flex;align-items:center;gap:6px;flex:none}
+.num button{width:32px;height:32px;border:0;border-radius:10px;background:var(--surface);color:var(--primary);font-size:16px;line-height:1;display:grid;place-items:center}
+.num input{width:62px;border:0;border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;text-align:center;padding:7px 4px;outline:none}
 </style></head><body>
 <header><button id="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h1 id="title">游戏配置</h1></header>
 <div class="hint">改动会写入 emuera.config，重启游戏后生效。字体、窗口宽高等影响布局的项建议改完就重开。</div>
@@ -165,12 +169,36 @@ function render(){
  const shown=items.filter(it=>!q||label(it).toLowerCase().includes(q)||String(it.k).toLowerCase().includes(q));
  if(!shown.length){$('list').innerHTML='<div class="empty">'+(items.length?'没有匹配的配置项':'没有可编辑的配置项')+'</div>';return}
  $('list').innerHTML=shown.map(it=>{
+  const name=`<span class="name">${esc(label(it))}<small>${esc(it.k)}</small></span>`;
   if(it.kind==='bool'){
    const on=/^(1|true|yes|はい)$/i.test(it.v||'');
-   return `<div class="item"><span class="name">${esc(label(it))}<small>${esc(it.k)}</small></span><button class="sw" role="switch" aria-checked="${on}" data-k="${esc(it.k)}" data-kind="bool" aria-label="${esc(label(it))}"></button></div>`;
+   return `<div class="item">${name}<button class="sw" role="switch" aria-checked="${on}" data-k="${esc(it.k)}" data-kind="bool" aria-label="${esc(label(it))}"></button></div>`;
   }
-  return `<div class="item"><span class="name">${esc(label(it))}<small>${esc(it.k)}</small></span><button class="val" data-k="${esc(it.k)}" data-kind="${esc(it.kind)}" aria-label="${esc(label(it))}">${esc(it.v||'')}</button></div>`;
+  if(it.kind==='enum'&&it.opts&&it.opts.length){
+   const opt=it.opts.map(o=>`<option value="${esc(o)}"${String(o).toUpperCase()===String(it.v||'').toUpperCase()?' selected':''}>${esc(o)}</option>`).join('');
+   return `<div class="item">${name}<select class="sel" data-k="${esc(it.k)}" data-kind="enum" aria-label="${esc(label(it))}">${opt}</select></div>`;
+  }
+  if(it.kind==='number'){
+   return `<div class="item">${name}<span class="num"><button data-dec="${esc(it.k)}" aria-label="减少">−</button><input inputmode="numeric" value="${esc(it.v||'')}" data-k="${esc(it.k)}" aria-label="${esc(label(it))}"><button data-inc="${esc(it.k)}" aria-label="增加">+</button></span></div>`;
+  }
+  return `<div class="item">${name}<button class="val" data-k="${esc(it.k)}" data-kind="${esc(it.kind)}" aria-label="${esc(label(it))}">${esc(it.v||'')}</button></div>`;
  }).join('');
+
+ // 绑定：下拉直接保存，数值框失焦保存，加减号即时保存
+ $('list').querySelectorAll('select[data-k]').forEach(el=>el.onchange=()=>send({action:'save',k:el.dataset.k,v:el.value}));
+ $('list').querySelectorAll('input[data-k]').forEach(el=>{
+  el.onchange=()=>send({action:'save',k:el.dataset.k,v:el.value.trim()});
+ });
+ const step=(k,d)=>{
+  const el=$('list').querySelector(`input[data-k="${CSS.escape(k)}"]`);
+  if(!el)return;
+  const cur=parseInt(el.value||'0',10)||0;
+  el.value=String(cur+d);
+  send({action:'save',k,v:el.value});
+ };
+ $('list').querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>step(b.dataset.inc,1));
+ $('list').querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>step(b.dataset.dec,-1));
+
  $('list').querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>edit(el));
 }
 function edit(el){

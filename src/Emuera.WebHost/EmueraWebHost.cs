@@ -443,7 +443,7 @@ namespace MinorShift.Emuera.WebHost
 			try
 			{
 				var items = engine.GetConfigEntries()
-					.Select(e => new { k = e.Key, text = e.Text, v = e.Value, kind = e.Kind })
+					.Select(e => new { k = e.Key, text = e.Text, v = e.Value, kind = e.Kind, opts = e.Options })
 					.ToArray();
 				Send(new { t = "configList", items });
 			}
