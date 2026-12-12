@@ -190,10 +190,12 @@ function send(o){window.Android?.call(JSON.stringify(o))}
 $('back').onclick=()=>send({action:'back'});
 $('q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
 window.Era={
- setConfigs:d=>{
+ configs:d=>{
   if(d.error){$('list').innerHTML='<div class="empty">'+esc(d.error)+'</div>';return}
   items=d.items||[];$('title').textContent=d.title?d.title+' 的配置':'游戏配置';render();
  },
  saved:r=>{if(r&&r.ok)toast('已保存');else toast('保存失败')}
 };
+// 页面脚本就绪后再通知宿主来取数据，避免 OnPageFinished 早于函数定义
+send({action:'ready'});
 </script></body></html>

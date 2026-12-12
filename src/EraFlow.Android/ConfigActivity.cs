@@ -23,7 +23,7 @@ public sealed class ConfigActivity:Activity
   gameTitle=Intent?.GetStringExtra("title")??"";
   web=new WebView(this);Platform.Configure(this,web,false);
   web.AddJavascriptInterface(new JsBridge(Receive),"Android");
-  web.SetWebViewClient(new LocalClient(()=>SendConfigs(),u=>u.StartsWith("file:///android_asset/")));
+  web.SetWebViewClient(new LocalClient(()=>{ },u=>u.StartsWith("file:///android_asset/")));
   Platform.SetContent(this,web);web.LoadUrl("file:///android_asset/config.html");
  }
 
@@ -46,6 +46,8 @@ public sealed class ConfigActivity:Activity
   try{using var doc=JsonDocument.Parse(json);var d=doc.RootElement;
    switch(d.GetProperty("action").GetString())
    {
+    // 页面脚本定义完 window.Era 后才发这个，此时再推数据不会丢
+    case "ready":SendConfigs();break;
     case "back":Finish();break;
     case "save":
      var key=d.GetProperty("k").GetString()??"";
