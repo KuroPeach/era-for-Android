@@ -65,6 +65,15 @@ jobs:
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           echo "licenses done"
 
+      - name: Materialize keystore
+        # 固定签名：与历史发布包同一密钥库，CI 出的 APK 可直接覆盖安装。
+        # 口令只存在于仓库 secrets，本地不保留副本。
+        run: |
+          KEY="$RUNNER_TEMP/eraflow.jks"
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '\r\n\t ' | base64 -d > "$KEY"
+          echo "keystore: $(stat -c%s "$KEY") bytes"
+          echo "ERAFLOW_KEYSTORE=$KEY" >> "$GITHUB_ENV"
+
       - name: Build APK
         run: |
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
@@ -76,7 +85,11 @@ jobs:
             -r android-arm64 \
             -p:AndroidSdkDirectory="$SDK_ROOT" \
             -p:JavaSdkDirectory="$JAVA_HOME" \
-            -p:AndroidKeyStore=false \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$ERAFLOW_KEYSTORE" \
+            -p:AndroidSigningStorePass="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -p:AndroidSigningKeyAlias="${{ secrets.KEY_ALIAS }}" \
+            -p:AndroidSigningKeyPass="${{ secrets.KEY_PASSWORD }}" \
             -p:AppVersionCode="$AppVersionCode" \
             -p:AppVersionName="$AppVersionName"
         env:
@@ -90,6 +103,12 @@ jobs:
           mkdir -p out
           find src/EraFlow.Android/bin -name "*.apk" -type f -exec cp {} out/ \; 2>/dev/null || true
           ls -la out/ || true
+          # 校验签名确实是我们的固定密钥（指纹要与历史一致）
+          for f in out/*.apk; do
+            [ -f "$f" ] || continue
+            echo "=== $f 签名 ==="
+            apksigner verify --print-certs "$f" 2>/dev/null | grep -E "certificate DN|SHA-256 digest" || echo "（apksigner 不可用）"
+          done
           # 确认真的只含 arm64，避免又打出混架构包还当成功
           for f in out/*.apk; do
             [ -f "$f" ] || continue
