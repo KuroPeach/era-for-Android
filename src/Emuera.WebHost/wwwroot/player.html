@@ -12,13 +12,42 @@
 .cfgname{flex:1;min-width:0;font-size:13px;line-height:1.35;word-break:break-word}
 .cfgval{flex:none;font-size:12px;color:var(--accent);max-width:42%;text-align:right;word-break:break-all}
 .cfgitem button.cfgval{background:#2d3926;border-radius:12px;padding:7px 11px}
+#bigBtn{position:absolute;right:14px;bottom:56px;width:44px;height:44px;border-radius:16px;background:#26301de8;color:var(--accent);display:grid;place-items:center;border:1px solid #506244;z-index:3}
+#bigBtn svg{width:20px;height:20px}
+#latest:not([hidden])~#bigBtn{bottom:56px}
+#bigPanel{position:absolute;inset:8px;background:var(--panel);border-radius:22px;z-index:21;display:flex;flex-direction:column;overflow:hidden}
+#bigPanel[hidden]{display:none}
+.bighead{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-bottom:1px solid #35402d}
+.bighead b{font-size:14px}
+.bighead span{font-size:11px;color:var(--muted)}
+.bighead button{margin-left:auto}
+#bigList{flex:1;overflow:auto;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.bigbtn{background:#2d3926;color:var(--ink);border:1px solid #445037;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.35;text-align:left;max-width:100%;word-break:break-word;flex:0 1 auto}
+.bigbtn:active{background:#3b4a30;transform:scale(.97)}
+.bigempty{padding:30px;text-align:center;color:var(--muted);font-size:13px;width:100%}
+#padBtn{position:absolute;right:14px;bottom:106px;width:44px;height:44px;border-radius:16px;background:#26301de8;color:var(--accent);display:grid;place-items:center;border:1px solid #506244;z-index:3}
+#padBtn svg{width:22px;height:22px}
+#padPanel{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(96%,560px);background:#1a2215f2;border:1px solid #3f4d34;border-radius:22px;z-index:22;padding:8px 10px 12px;box-shadow:0 12px 40px #0009}
+#padPanel[hidden]{display:none}
+.padhead{display:flex;align-items:center;gap:8px;padding:0 2px 6px}
+.padhead b{font-size:12px;color:var(--muted)}
+.padhead span{flex:1;font-size:12px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.padhead button{width:32px;height:32px;border-radius:50%;background:#2d3926}
+.padbody{display:flex;align-items:center;gap:14px}
+.dpad{position:relative;width:132px;height:132px;flex:none}
+.dpad button{position:absolute;width:44px;height:44px;border-radius:14px;background:#2d3926;color:var(--accent);font-size:15px;display:grid;place-items:center}
+.dpad .dn{left:44px;top:0}.dpad .dd{left:44px;bottom:0}.dpad .dl{left:0;top:44px}.dpad .dr{right:0;top:44px}
+.dpad .dc{position:absolute;left:44px;top:44px;width:44px;height:44px;border-radius:50%;background:#232d1c;border:1px solid #3a4730}
+.padacts{flex:1;display:flex;flex-direction:column;gap:8px}
+.padact{background:#2d3926;color:var(--ink);border-radius:14px;padding:12px;font-size:14px}
+.padact.primary{background:var(--accent);color:#22391a;font-weight:650}
 </style></head><body>
 <svg style="display:none"><symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol><symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="keys" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 8h.1M12 8h.1M16 8h.1M8 12h.1M12 12h.1M16 12h.1M8 16h8"/></symbol><symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol></svg>
-<div id="app"><section class="reader"><header class="readerbar"><button class="icon" id="home" aria-label="返回游戏库"><svg><use href="#back"/></svg></button><div id="title">era for Android</div><div id="status">连接中</div></header><div id="screenWrap"><img id="screen" alt="游戏画面" draggable="false"><button id="latest" hidden>回到最新 ↓</button><div id="processing"><div class="ring"></div></div><div id="connection"><div id="connectionText">连接已断开</div><button id="reconnect">重新连接</button></div></div></section>
+<div id="app"><section class="reader"><header class="readerbar"><button class="icon" id="home" aria-label="返回游戏库"><svg><use href="#back"/></svg></button><div id="title">era for Android</div><div id="status">连接中</div></header><div id="screenWrap"><img id="screen" alt="游戏画面" draggable="false"><button id="latest" hidden>回到最新 ↓</button><button id="padBtn" aria-label="虚拟手柄"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="12" r="2.4"/><path d="M4 18c1.2-1.6 2.6-2.4 4-2.4s2.8.8 4 2.4"/></svg></button><button id="bigBtn" aria-label="放大按钮列表"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="8" height="5" rx="1.5"/><rect x="13" y="7" width="8" height="5" rx="1.5"/><rect x="3" y="14" width="8" height="5" rx="1.5"/><rect x="13" y="14" width="8" height="5" rx="1.5"/></svg></button><div id="processing"><div class="ring"></div></div><div id="connection"><div id="connectionText">连接已断开</div><button id="reconnect">重新连接</button></div></div></section>
 <aside class="sidebar" id="sidebar"><header class="sidehead" id="sidehead" aria-label="双击切换游戏与设置"><div class="mode"><svg><use id="modeIcon" href="#keys"/></svg><span id="modeLabel">游戏</span></div><div class="sideactions"><button class="modeToggle" id="modeToggle" aria-label="切换侧栏设置"><svg><use href="#sliders"/></svg></button><button class="modeToggle" id="collapse" aria-label="收起侧栏"><svg><use href="#chev"/></svg></button></div></header>
 <div class="playcontrols"><div class="inputrow"><span class="prefix">›</span><input id="text" type="text" inputmode="none" autocomplete="off" aria-label="游戏输入" placeholder="输入数字" maxlength="2000"></div><div id="keypad"><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button class="utility" id="keyboard" aria-label="文字键盘">文</button><button data-key="0">0</button><button class="utility" id="delete" aria-label="删除一位"><svg viewBox="0 0 24 24"><path d="m3 12 5-7h13v14H8zM12 9l6 6m0-6-6 6"/></svg></button></div><button id="send" disabled><span id="sendLabel">确认</span><svg viewBox="0 0 24 24"><path d="M19 5v9H5m5-5-5 5 5 5"/></svg></button></div>
 <div id="settings"><div class="setting"><label class="settinglabel" for="scale"><span>字体大小</span><output id="scaleValue">100%</output></label><input id="scale" type="range" min="80" max="200" step="5" value="100"></div><div class="setting"><div class="switchrow"><span>显示图片</span><button id="images" class="switch" role="switch" aria-label="显示图片" aria-checked="true"></button></div><div class="switchrow"><span>按键振动</span><button id="haptic" class="switch" role="switch" aria-label="按键振动" aria-checked="true"></button></div><div class="switchrow"><span>左手操作</span><button id="left" class="switch" role="switch" aria-label="左手操作" aria-checked="false"></button></div><div class="switchrow"><span>收起数字键盘</span><button id="compact" class="switch" role="switch" aria-label="收起数字键盘" aria-checked="false"></button></div></div><div class="setting"><button class="outline" id="gameConfig" style="margin-bottom:8px">游戏配置（emuera.config）</button><button class="outline" id="reset">恢复默认显示</button></div><button class="outline" id="saveHelp" style="margin:12px 0;background:transparent;color:#a3b297;border:0;font-size:12px;padding:10px">存档与进度</button></div>
-</aside></div><button id="expand" aria-label="展开侧栏" tabindex="-1"><svg><use href="#chev"/></svg></button><div id="configPanel" hidden><div class="cfghead"><button class="icon" id="cfgBack" aria-label="返回设置"><svg><use href="#back"/></svg></button><b>游戏配置</b><span class="cfgnote">改完需重开游戏才生效</span></div><div id="cfgList"><p class="tiny">正在读取配置…</p></div></div><div class="toast" id="toast" role="status"></div><div id="hint">双击侧栏顶部，切换设置</div>
+</aside></div><button id="expand" aria-label="展开侧栏" tabindex="-1"><svg><use href="#chev"/></svg></button><div id="configPanel" hidden><div class="cfghead"><button class="icon" id="cfgBack" aria-label="返回设置"><svg><use href="#back"/></svg></button><b>游戏配置</b><span class="cfgnote">改完需重开游戏才生效</span></div><div id="cfgList"><p class="tiny">正在读取配置…</p></div></div><div id="padPanel" hidden><div class="padhead"><b>虚拟手柄</b><span id="padLabel"></span><button class="icon" id="padClose" aria-label="关闭"><svg><use href="#back"/></svg></button></div><div class="padbody"><div class="dpad"><button data-nav="up" class="dn">▲</button><button data-nav="left" class="dl">◀</button><button data-nav="right" class="dr">▶</button><button data-nav="down" class="dd">▼</button><span class="dc"></span></div><div class="padacts"><button data-act="enter" class="padact primary">确认</button><button data-act="skip" class="padact">跳过</button><button data-act="back" class="padact">返回</button></div></div></div><div id="bigPanel" hidden><div class="bighead"><b>选择按钮</b><span id="bigCount"></span><button class="icon" id="bigClose" aria-label="关闭"><svg><use href="#back"/></svg></button></div><div id="bigList"></div></div><div class="toast" id="toast" role="status"></div><div id="hint">双击侧栏顶部，切换设置</div>
 <script>
 'use strict';const $=id=>document.getElementById(id),wrap=$('screenWrap'),screen=$('screen'),text=$('text');let ws,state='loading',singleInput=false,inFlight=false,setting={scale:1,images:true,haptic:true,left:false,compact:false},engineW=1000,engineH=420,lineHeight=20,pan=0,frameURL=null,toastTimer,busyTimer,retryTimer,resizeTimer,ready=false,scrollPos=0,scrollMax=0,manualKeyboard=false,retries=0;const token=new URLSearchParams(location.search).get('token');
 function native(action,value){window.Android?.call(JSON.stringify({action,value}))}const CONFIG_CN={
@@ -143,6 +172,103 @@ function native(action,value){window.Android?.call(JSON.stringify({action,value}
   RelationDef:"RELATION 初始值",
 };
 function cfgLabel(it){return CONFIG_CN[it.k]||it.text||it.k}
+// ===== 虚拟手柄：方向导航 + 常用动作 =====
+let padOn=false;
+function openPad(){
+  padOn=true;$('padPanel').hidden=false;
+  send({t:'buttons'});
+  message('用方向键选按钮，或直接点动作键');
+}
+function closePad(){padOn=false;$('padPanel').hidden=true}
+function padLabel(items){
+  if(!padOn||!items)return;
+  padItems=(items||[]).filter(x=>String(x.text||'').trim());
+  padIdx=-1;padRender();
+}
+
+// 动作键：继续 / 跳过 / 返回
+function padAction(act){
+  vibrate();
+  if(act==='enter'){send({t:'enter'});return}
+  if(act==='skip'){send({t:'skip'});return}
+  if(act==='back'){
+    // 返回 = 找「返回/取消/结束」这类按钮点了它；找不到就把焦点还给画面
+    send({t:'clickText',k:['返回','取消','归返','结束','完毕','否','戻る']});
+    return;
+  }
+}
+// ===== 按钮放大：抓取当前画面的按钮，做成大号列表 =====
+function openBig(){
+  send({t:'buttons'});
+  $('bigPanel').hidden=false;
+  $('bigList').innerHTML='<div class="bigempty">正在读取按钮…</div>';
+}
+function closeBig(){$('bigPanel').hidden=true}
+// 方向键只移动高亮，不点击；按「确认」才真点。
+// 引擎没有选中态，所以在界面里自己维护一份焦点。
+let padItems=[],padIdx=-1;
+function padRender(){
+  // 只保留有效按钮，去掉取消类
+  $('padLabel').textContent=padItems.length
+    ? `${padIdx>=0?padIdx+1:0}/${padItems.length}  ${padItems[padIdx>=0?padIdx:0].text.trim().slice(0,18)}`
+    : '当前无可选项';
+}
+function padMove(dir){
+  if(!padItems.length)return;
+  if(padIdx<0){padIdx=0;padRender();return}
+  // 按坐标找最近：方向优先，其次距离
+  const cur=padItems[padIdx];
+  const cx=cur.x+cur.w/2, cy=cur.y+cur.h/2;
+  let best=-1,bestScore=Infinity;
+  padItems.forEach((b,i)=>{
+    if(i===padIdx)return;
+    const bx=b.x+b.w/2, by=b.y+b.h/2, dx=bx-cx, dy=by-cy;
+    let score=Infinity;
+    if(dir==='left'&&dx<0)score=-dx+Math.abs(dy)*2;
+    if(dir==='right'&&dx>0)score=dx+Math.abs(dy)*2;
+    if(dir==='up'&&dy<0)score=-dy+Math.abs(dx)*2;
+    if(dir==='down'&&dy>0)score=dy+Math.abs(dx)*2;
+    // 没有同方向的就绕回最近的一个
+    if(score===Infinity)score=Math.abs(dx)+Math.abs(dy)+10000;
+    if(score<bestScore){bestScore=score;best=i}
+  });
+  if(best>=0){padIdx=best;padRender()}
+}
+function padConfirm(){
+  if(padIdx<0||!padItems[padIdx])return;
+  const b=padItems[padIdx];
+  vibrate();
+  send({t:'click',x:b.x+Math.round(b.w/2),y:b.y+Math.round(b.h/2),right:false,id:Date.now()%1000000});
+  padIdx=-1;
+}
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{vibrate();padMove(b.dataset.nav)});
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+  vibrate();
+  if(b.dataset.act==='enter')padConfirm();
+  else if(b.dataset.act==='skip')send({t:'skip'});
+  else send({t:'clickText',k:['返回','取消','归返','结束','完毕','否','戻る']});
+});
+
+function renderBig(items){
+  // 去掉纯空白与重复文本，era 的按钮常带前后空格
+  const seen=new Set(),clean=[];
+  for(const it of (items||[])){
+    const t=String(it.text||'').trim();
+    if(!t||seen.has(t))continue;
+    seen.add(t);clean.push({...it,text:t});
+  }
+  $('bigCount').textContent=clean.length?clean.length+' 个':'';
+  if(!clean.length){$('bigList').innerHTML='<div class="bigempty">当前画面没有可点击的按钮。<br>如果刚换过画面，点右上角返回重开一次。</div>';return}
+  $('bigList').innerHTML=clean.map((it,i)=>`<button class="bigbtn" data-bi="${i}">${it.text}</button>`).join('');
+  $('bigList').querySelectorAll('[data-bi]').forEach(b=>{
+    b.onclick=()=>{
+      const it=clean[Number(b.dataset.bi)];
+      vibrate();
+      send({t:'click',x:it.x+Math.round(it.w/2),y:it.y+Math.round(it.h/2),right:false,id:Date.now()%1000000});
+      closeBig();
+    };
+  });
+}
 function openConfig(){send({t:'configList'});$('configPanel').hidden=false;$('cfgList').innerHTML='<p class="tiny">正在读取配置…</p>'}
 function closeConfig(){$('configPanel').hidden=true}
 function renderConfig(items){
@@ -175,7 +301,7 @@ function settingsSave(){native('settings',setting)}
 function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;resize();applyCompact();}
 function applyCompact(){document.body.classList.toggle('compact',!!setting.compact);$('compact').setAttribute('aria-checked',String(!!setting.compact));$('collapse').setAttribute('aria-label',setting.compact?'展开侧栏':'收起侧栏')}
 window.Era={title:v=>{$('title').textContent=v;document.title=v+' · era for Android'},settings:v=>{setting={...setting,...v};applySettings()},error:message};
-function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});resize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
+function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});resize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items);padLabel(m.items);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
 async function frame(buffer){const d=new DataView(buffer);if(d.byteLength<16||d.getUint8(0)!==69||d.getUint8(1)!==77)return;scrollState(d.getInt32(8,true),d.getInt32(12,true));const blob=new Blob([buffer.slice(16)],{type:'image/png'}),url=URL.createObjectURL(blob);const pre=new Image();pre.onload=()=>{const old=frameURL;frameURL=url;screen.src=url;engineW=pre.naturalWidth;engineH=pre.naturalHeight;layoutImage();if(old)URL.revokeObjectURL(old);send({t:'ack'});};pre.onerror=()=>{URL.revokeObjectURL(url);send({t:'ack'})};pre.src=url;}
 function scrollState(s,max){scrollPos=s;scrollMax=max;$('latest').hidden=s>=max;}
 function setState(v){state=v;ready=!['loading','busy','void','none','error'].includes(v);if(v!=='busy')inFlight=false;const labels={loading:'加载中',busy:'运行中',integer:'数字输入',string:'文字输入',any:'等待输入',enter:'继续',mouse:'选择选项',void:'等待中',none:'就绪',error:'游戏错误',nomouse:'数字输入'};$('status').textContent=singleInput?'单键输入':labels[v]||'就绪';$('status').classList.toggle('bad',v==='error');clearTimeout(busyTimer);if(v==='busy')busyTimer=setTimeout(()=>$('processing').classList.add('on'),400);else $('processing').classList.remove('on');text.inputMode=v==='string'||manualKeyboard?'text':'none';text.placeholder=v==='string'?'输入文字':v==='enter'?'点击继续':'输入数字';$('sendLabel').textContent=v==='enter'?'继续':'确认';updateInput();}
@@ -194,7 +320,7 @@ $('sidebar').addEventListener('dblclick',e=>{if(e.target.closest('input,button')
 let lastHeadTap=0,lastTouchToggle=-1000;$('sidehead').addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.target.closest('button'))return;const now=performance.now();if(now-lastHeadTap<310){e.preventDefault();toggle();lastTouchToggle=now;lastHeadTap=0}else lastHeadTap=now});
 document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{if(singleInput){if(!ready||inFlight)return;text.value=b.dataset.key;submit()}else{vibrate();text.value+=b.dataset.key;text.dispatchEvent(new Event('input'))}});$('delete').onclick=()=>{vibrate();text.value=text.value.slice(0,-1)};$('delete').oncontextmenu=e=>{e.preventDefault();text.value=''};$('keyboard').onclick=()=>{manualKeyboard=!manualKeyboard;text.inputMode=manualKeyboard?'text':'none';if(manualKeyboard){text.focus();message('可输入文字、负数或粘贴内容')}else text.blur()};$('send').onclick=submit;text.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
 document.addEventListener('keydown',e=>{if(document.activeElement===text)return;if(e.key==='Enter'){e.preventDefault();submit()}else if(/^\d$/.test(e.key)){if(singleInput){text.value=e.key;submit()}else text.value+=e.key;e.preventDefault()}else if(e.key==='Backspace'){text.value=text.value.slice(0,-1);e.preventDefault()}else if(e.key==='Escape')toggle()});
-$('scale').oninput=()=>{setting.scale=Number($('scale').value)/100;$('scaleValue').value=$('scale').value+'%';pan=0;resize()};$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
+$('scale').oninput=()=>{setting.scale=Number($('scale').value)/100;$('scaleValue').value=$('scale').value+'%';pan=0;resize()};$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('padBtn').onclick=()=>{padOn?closePad():openPad()};$('padClose').onclick=closePad;$('bigBtn').onclick=openBig;$('bigClose').onclick=closeBig;$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
 let gesture=null,scrollPending=0,scrollTick=0;
 function queueScroll(lines){scrollPending+=lines;if(!scrollTick)scrollTick=setTimeout(()=>{send({t:'scrollLines',n:scrollPending});scrollPending=0;scrollTick=0},35)}
 const pointers=new Map();let pinch=null;

@@ -8,6 +8,7 @@
 using MinorShift.Emuera.Api;
 using MinorShift.Emuera.Forms;
 using System;
+using System.Collections.Generic;
 using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
@@ -438,6 +439,18 @@ namespace MinorShift.Emuera.WebHost
 		/// 編集可能な設定項目をまとめて画面へ送る。
 		/// 画面側は t:"configList" を受けて設定一覧を描き直す。
 		/// </summary>
+		void SendButtons()
+		{
+			try
+			{
+				var items = engine.GetVisibleButtons()
+					.Select(b => new { text = b.Text, x = b.X, y = b.Y, w = b.W, h = b.H })
+					.ToArray();
+				Send(new { t = "buttons", items });
+			}
+			catch (Exception e) { Log?.Invoke("ボタン取得に失敗: " + e.Message); }
+		}
+
 		void SendConfigList()
 		{
 			try
@@ -707,6 +720,32 @@ namespace MinorShift.Emuera.WebHost
 						case "skip":
 							tapResult = engine.MessageSkip();
 							changed = true;   // 選択表示が変わることがあるので必ず反映させる
+							break;
+
+						// 画面のボタン一覧。画面側はこれで大きなボタンを作る
+						case "buttons":
+							SendButtons();
+							break;
+
+						// 方向キー。現在のボタン群から座標的に一番近いものを押す
+						case "nav":
+							changed = engine.NavigateButton(
+								root.TryGetProperty("d", out var nd) ? nd.GetString() ?? "" : "");
+							break;
+
+						// 文字一致でボタンを押す (仮想パッドの確認などから使う)
+						case "clickText":
+							{
+								var kws = new List<string>();
+								if (root.TryGetProperty("k", out var kp))
+								{
+									if (kp.ValueKind == JsonValueKind.Array)
+										foreach (var it in kp.EnumerateArray())
+											kws.Add(it.GetString() ?? string.Empty);
+									else kws.Add(kp.GetString() ?? string.Empty);
+								}
+								changed = engine.ClickButtonByText(kws.ToArray());
+							}
 							break;
 
 						// ゲーム設定 (emuera.config) の一覧取得。

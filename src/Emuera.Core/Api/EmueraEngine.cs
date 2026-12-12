@@ -554,6 +554,155 @@ namespace MinorShift.Emuera.Api
 				.Where(b => b.IsButton && b.Generation == console.LastButtonGeneration)
 				.Select(b => (object)new { text = b.ToString(), value = b.IsInteger ? b.Input.ToString(System.Globalization.CultureInfo.InvariantCulture) : b.Inputs }).ToArray();
 		}
+		/// <summary>
+		/// 画面に出ているボタンを、押せる位置ごと集めて返す。
+		/// 画面側はこれを使って「大きなボタン一覧」を別に描ける
+		/// (era の文字は小さく、指で正確に押しづらいため)。
+		/// 座標は描画バッファと同じ座標系 (左上原点)。
+		/// </summary>
+		public ButtonRect[] GetVisibleButtons()
+		{
+			var lines = console?.DisplayLineList;
+			if (lines == null) return [];
+
+			long gen = console!.LastButtonGeneration;
+			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
+			// 表示されている範囲を出す。底はスクロール位置から決まる
+			int scrollValue = ScrollState.Value;
+			int bottom = scrollValue - 1;
+			if (bottom < 0) bottom = lines.Count - 1;
+			if (bottom > lines.Count - 1) bottom = lines.Count - 1;
+			int visibleRows = Config.WindowY / lineH + 1;
+			int top = bottom - visibleRows;
+			if (top < 0) top = 0;
+
+			var list = new List<ButtonRect>();
+			for (int i = top; i <= bottom && i < lines.Count; i++)
+			{
+				int y = (i - top) * lineH;
+				foreach (var b in lines[i].Buttons)
+				{
+					if (!b.IsButton || b.Generation != gen || b.Width <= 0) continue;
+					int bt = y, bb = y + lineH;
+					try
+					{
+						if (b.StrArray != null)
+						{
+							int mn = int.MaxValue, mx = int.MinValue;
+							foreach (var part in b.StrArray)
+							{
+								if (part == null) continue;
+								if (part.Top < mn) mn = part.Top;
+								if (part.Bottom > mx) mx = part.Bottom;
+							}
+							if (mn != int.MaxValue && mx != int.MinValue) { bt = y + mn; bb = y + mx; }
+						}
+					}
+					catch { }
+					list.Add(new ButtonRect(
+						b.ToString() ?? string.Empty,
+						b.PointX, y, b.Width, lineH,
+						b.IsInteger ? b.Input : null,
+						b.IsInteger ? null : b.Inputs));
+				}
+			}
+			return list.ToArray();
+		}
+
+		/// <summary>画面ボタン 1 個分。Input は整数ボタン、Inputs は文字列ボタン。</summary>
+		public sealed record ButtonRect(string Text, int X, int Y, int W, int H, long? Input, string? Inputs);
+
+		/// <summary>
+		/// 文字列で一致するボタンを押す。キーワードは前から順に試す。
+		/// 見つからなければ false。
+		/// </summary>
+		public bool ClickButtonByText(params string[] keywords)
+		{
+			if (console == null || keywords == null || keywords.Length == 0) return false;
+			var lines = console.DisplayLineList;
+			long gen = console.LastButtonGeneration;
+			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
+
+			for (int i = lines.Count - 1; i >= 0; i--)
+			{
+				foreach (var b in lines[i].Buttons)
+				{
+					if (!b.IsButton || b.Generation != gen || b.Width <= 0) continue;
+					string text = (b.ToString() ?? string.Empty).Trim();
+					if (text.Length == 0) continue;
+					foreach (var k in keywords)
+					{
+						if (string.IsNullOrEmpty(k)) continue;
+						if (text.Contains(k, StringComparison.Ordinal))
+						{
+							// 中心をクリックする。行の高さから縦位置を求める
+							int idx = i;
+							int bottom = Math.Max(0, ScrollState.Value - 1);
+							int top = Math.Max(0, bottom - (Config.WindowY / lineH + 1));
+							int y = (idx - top) * lineH + lineH / 2;
+							var r = Click(b.PointX + b.Width / 2, y, false);
+							return r != EmueraTapResult.NoTarget;
+						}
+					}
+				}
+			}
+			return false;
+		}
+
+		/// <summary>
+		/// 仮想パッド用の方向ナビゲーション。
+		/// 現在のボタン一覧の中から、指定方向で一番近いものを選んで押す。
+		/// 座標ベースなので、era の複数列ボタンでも自然に動く。
+		/// </summary>
+		public bool NavigateButton(string direction)
+		{
+			if (console == null) return false;
+			var btns = GetVisibleButtons();
+			if (btns.Length == 0) return false;
+
+			// 直前の選択位置を覚えておく。無ければ左上から始める
+			int curX = _navX, curY = _navY;
+			ButtonRect? best = null;
+			double bestScore = double.MaxValue;
+
+			foreach (var b in btns)
+			{
+				int bx = b.X + b.W / 2, by = b.Y + b.H / 2;
+				double dx = bx - curX, dy = by - curY;
+				double score = direction switch
+				{
+					"left" => dx < 0 ? -dx + Math.Abs(dy) * 2 : double.MaxValue,
+					"right" => dx > 0 ? dx + Math.Abs(dy) * 2 : double.MaxValue,
+					"up" => dy < 0 ? -dy + Math.Abs(dx) * 2 : double.MaxValue,
+					"down" => dy > 0 ? dy + Math.Abs(dx) * 2 : double.MaxValue,
+					_ => double.MaxValue,
+				};
+				if (score < bestScore) { bestScore = score; best = b; }
+			}
+			if (best == null) return false;
+
+			_navX = best.X + best.W / 2;
+			_navY = best.Y + best.H / 2;
+			var r = Click(_navX, _navY, false);
+			return r != EmueraTapResult.NoTarget;
+		}
+
+		/// <summary>いま選ばれているボタンの文字 (仮想パッドのラベル用)。</summary>
+		public string? CurrentNavigationLabel()
+		{
+			var btns = GetVisibleButtons();
+			if (btns.Length == 0) return null;
+			foreach (var b in btns)
+			{
+				int cx = b.X + b.W / 2, cy = b.Y + b.H / 2;
+				if (Math.Abs(cx - _navX) <= 2 && Math.Abs(cy - _navY) <= 2)
+					return (b.Text ?? string.Empty).Trim();
+			}
+			return null;
+		}
+
+		int _navX, _navY;
+
 		public int SelectableButtonCount()
 		{
 			var lines = console?.DisplayLineList;
