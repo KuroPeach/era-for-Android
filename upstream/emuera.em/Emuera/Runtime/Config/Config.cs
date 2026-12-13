@@ -244,6 +244,22 @@ internal static class Config
 		//だけで、いずれも「キャンバスの実幅」が正しい基準。
 		//図形・画像の位置決めは DrawingParam_ShapePositionShift 側で従来どおり。
 		DrawableWidth = WindowX;
+
+		// EraFlow(Android): 2 倍スーパーサンプリング描画。
+		// フォント・行高・描画領域をまとめて 2 倍にし、出力 PNG も 2 倍にして
+		// 画面側で CSS 縮小して表示する。ゲームのレイアウト(1 行の文字数など)は
+		// 全て比率で決まるので不変のまま、文字だけが高解像度で描かれる。
+		// SetConfig は設定変更のたびに呼ばれるが、毎回 config の生値から
+		// 代入し直すので 2 倍が累積することはない。
+		if (SuperSample > 1)
+		{
+			FontSize *= SuperSample;
+			LineHeight *= SuperSample;
+			WindowX *= SuperSample;
+			WindowY *= SuperSample;
+			DrawableWidth = WindowX;
+			DrawingParam_ShapePositionShift = Math.Max(2, FontSize / 6);
+		}
 		#region eee_カレントディレクトリー
 		// ForceSavDir = Program.ExeDir + "sav\\";
 		ForceSavDir = Program.ExeDir + "sav" + Path.DirectorySeparatorChar;
@@ -519,6 +535,13 @@ internal static class Config
 	public static int FontSize { get; private set; }
 	public static string FontName { get; private set; }
 	public static int LineHeight { get; private set; }
+
+	/// <summary>
+	/// EraFlow(Android) の描画スーパーサンプリング倍率。
+	/// 1 = 上流どおり。2 = フォント/行高/描画領域を 2 倍で描き、
+	/// 画面側で CSS 縮小して高解像度表示する。
+	/// </summary>
+	public const int SuperSample = 2;
 	public static int FPS { get; private set; }
 	//public static int SkipFrame { get; private set; }
 	public static int ScrollHeight { get; private set; }

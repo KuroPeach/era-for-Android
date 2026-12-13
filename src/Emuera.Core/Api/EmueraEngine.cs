@@ -489,6 +489,9 @@ namespace MinorShift.Emuera.Api
 
 		public int LineHeight => Config.LineHeight;
 
+		/// <summary>描画のスーパーサンプリング倍率 (画面側の座標換算に使う)。</summary>
+		public int SuperSample => Config.SuperSample;
+
 		/// <summary>
 		/// ログの現在位置と総行数。<c>Value == Max</c> なら最新行を表示している。
 		/// 単位は表示行で、EmueraConsole が描画のたびに更新する。

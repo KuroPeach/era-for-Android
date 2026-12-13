@@ -483,7 +483,9 @@ namespace MinorShift.Emuera.WebHost
 		{
 			if (engine == null)
 				return;
-			Send(new { t = "metrics", lineHeight = Math.Max(engine.LineHeight, 1), w = Width, h = Height });
+			// ss = 描画スーパーサンプリング倍率。画面側は PNG の自然サイズを ss で
+			// 割ってゲーム論理座標を得る (タップ座標換算用)。
+			Send(new { t = "metrics", lineHeight = Math.Max(engine.LineHeight, 1), w = Width, h = Height, ss = engine.SuperSample });
 		}
 
 		/// <summary>
