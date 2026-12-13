@@ -8,6 +8,7 @@ using MinorShift.Emuera.GameView;
 using MinorShift.Emuera.Runtime.Config;
 using MinorShift.Emuera.Runtime.Config.JSON;
 using MinorShift.Emuera.Runtime.Utils.EvilMask;
+using MinorShift.Emuera.Runtime.Utils;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -123,6 +124,13 @@ namespace MinorShift.Emuera.Api
 			// EE_フォントファイル対応: font フォルダの読み込みは Program.Initialize が済ませている。
 			// Config を読んだ今なら、実際に使われるフォントが等幅かどうかを確かめられる
 			// (画面へ出すのは接続後なので、ここでは判定して持たせるだけ)
+			// 設定されたフォントが端末に無い場合、等幅の代替へ差し替える。
+			// これをしないと中国語版の config（フォント名:黑体 など）で
+			// 全文字が豆腐になる。
+			var replacedFont = EnsureUsableFont();
+			if (replacedFont != null)
+				engine.FontReplacedFrom = replacedFont;
+
 			engine.FontWarning = CheckMonospaced();
 
 			// era のバリアントは emuera.config のウィンドウ幅を前提にレイアウトを組んでいる。
@@ -163,6 +171,50 @@ namespace MinorShift.Emuera.Api
 		///
 		/// 1 文字ずつだと切り上げ誤差が乗るので、まとめて測って比べる。
 		/// </summary>
+		/// <summary>
+		/// emuera.config のフォント名が実在しない場合の受け皿。
+		/// 中国語版の emuera.config は「黑体」のような Windows 限定の名前を
+		/// 書いていることが多く、Android には入っていない。そのまま描くと
+		/// 全部豆腐（□）になるので、似た等幅フォントへ差し替える。
+		/// 戻り値は差し替えた場合の元の名前（ログ用）。差し替え不要なら null。
+		/// </summary>
+		public static string? EnsureUsableFont()
+		{
+			var configured = Config.FontName;
+			if (string.IsNullOrWhiteSpace(configured))
+				return null;
+
+			// 実際に解決できるか
+			var face = System.Drawing.FontResolver.Resolve(configured, FontStyle.Regular);
+			bool resolved = face != null && !string.IsNullOrEmpty(face.FamilyName);
+
+			// Resolve は見つからなくても既定フォントを返すことがあるので、
+			// 家族名が要求と一致するかで判断する
+			if (resolved && face!.FamilyName.Equals(configured, StringComparison.OrdinalIgnoreCase))
+				return null;
+
+			// 差し替え先の候補。等幅で CJK を持っているものを優先
+			string[] candidates =
+			[
+				"Sarasa Mono CL", "Era Mono SC", "Sarasa Gothic CL",
+				"Noto Sans Mono CJK SC", "Noto Sans CJK SC",
+				"Droid Sans Mono", "BIZ UDGothic", "MS Gothic",
+			];
+			foreach (var name in candidates)
+			{
+				var t = System.Drawing.FontResolver.Resolve(name, FontStyle.Regular);
+				if (t != null && t.FamilyName.Equals(name, StringComparison.OrdinalIgnoreCase))
+				{
+					// Config.FontName は読み取り専用なので ConfigData 経由で差し替える
+					var item = ConfigData.Instance.GetConfigItem(ConfigCode.FontName);
+					if (item != null) item.SetValue(name);
+					Config.SetConfig(ConfigData.Instance);
+					return configured;
+				}
+			}
+			return null;
+		}
+
 		static string CheckMonospaced()
 		{
 			var font = Config.DefaultFont;
@@ -432,6 +484,9 @@ namespace MinorShift.Emuera.Api
 		}
 
 		/// <summary>1 行の高さ (ピクセル)。画面側がフリック量を行数へ換算するのに使う。</summary>
+		/// <summary>設定フォントが使えず代替へ差し替えた場合、元の名前が入る。</summary>
+		public string? FontReplacedFrom { get; private set; }
+
 		public int LineHeight => Config.LineHeight;
 
 		/// <summary>
@@ -816,18 +871,62 @@ namespace MinorShift.Emuera.Api
 		/// 描画領域のサイズ変更 (画面回転など) を通知する。
 		/// 幅を固定している場合は、縦横比だけ画面に合わせて高さを決める。
 		/// </summary>
-		public void Resize(int width, int height)
+		public void Resize(int width, int height) => Resize(width, height, 1.0);
+
+		/// <summary>画面側の拡大率を明示的に受け取る版。</summary>
+		public void Resize(int width, int height, double scaleHint)
 		{
 			if (window == null || width <= 0 || height <= 0)
 				return;
 			if (fixedWidth > 0)
 			{
+				// fixedWidth は「ゲームの想定レイアウト幅」。画面側が拡大表示するときは
+				// その倍率だけ実際の描画ピクセルも増やしてやらないと、CSS で引き伸ばされた
+				// 文字がぼやける。width には画面側が倍率込みの値を送ってくるので、
+				// それを fixedWidth で割った値を拡大率として使う。
+				// width は「画面幅 × 倍率 × 2 (Retina 相当)」。基準も同じ係数で割る。
+				// fixedWidth をそのまま分母にすると、等倍時でも 1.14 のような端数になり
+				// 縮小→拡大を往復したときに解像度がずれる。
+				// scaleHint があればそれを優先する (画面側が知っている倍率が正解)。
+				// 無い場合は幅から推定するが、wrap 幅と config 幅は無関係なので
+				// 推定は外れることがある。
+				double zoom = scaleHint > 0
+					? scaleHint
+					: (fixedWidth * BasePixelRatio > 0 ? (double)width / (fixedWidth * BasePixelRatio) : 1.0);
+				if (zoom < 1.0) zoom = 1.0;          // 縮小はしない (固定幅を保つ)
+				if (zoom > 3.0) zoom = 3.0;          // 上げすぎるとメモリと転送が重い
 				double aspect = (double)height / width;
-				width = fixedWidth;
-				height = (int)(width * aspect);
+				// レイアウト幅は fixedWidth のまま、実際の描画解像度だけ倍率を掛ける。
+				// 文字サイズ・行高も同じ倍率で拡大するので、CSS で引き伸ばしても
+				// ぼやけない (拡大 = 高解像度で描き直している状態になる)。
+				// 文字サイズは変えない。era のバリアントは config のフォントサイズを
+				// 前提に PRINTC の桁数や行位置を組んでいるので、勝手に変えると
+				// レイアウトが崩れる。代わりに同じフォントサイズのまま描画ピクセルだけ
+				// 増やす (FreeType は実ピクセルで字を描くので、これで精細になる)。
+				// 実際の描画ピクセルは倍率を掛ける。ここを fixedWidth のままにすると
+				// 画布が広がらず、拡大してもぼやけたままになる (以前の実装がこれだった)。
+				width = (int)Math.Round(fixedWidth * zoom);
+				height = (int)Math.Round(width * aspect);
+				pixelRatio = zoom;
 			}
 			window.SetClientSize(width, FitToLines(height));
 		}
+
+
+		/// <summary>
+		/// 画面側が等倍時に送ってくる係数 (wrap 幅 × 2)。
+		/// エンジンは config のレイアウト幅で組むが、描画ピクセルは画面密度に
+		/// 合わせて 2 倍で出す必要があるため、倍率計算の基準をここに置く。
+		/// </summary>
+		static double BasePixelRatio => 2.0;
+
+		/// <summary>描画ピクセル比。画面側の拡大率に対応する (1.0 で等倍)。</summary>
+		public double PixelRatio => pixelRatio;
+		double pixelRatio = 1.0;
+
+		/// <summary>画面側の拡大率。1.0 で等倍。</summary>
+		public double Zoom => _zoom;
+		double _zoom = 1.0;
 
 		/// <summary>
 		/// 表示中のログを行ごとのテキストで返す (先頭が最古)。

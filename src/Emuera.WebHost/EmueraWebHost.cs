@@ -722,6 +722,17 @@ namespace MinorShift.Emuera.WebHost
 							changed = true;   // 選択表示が変わることがあるので必ず反映させる
 							break;
 
+						// 表示中のログ本文。画面側はこれをコピー用に出す
+						case "log":
+							{
+								var lines = engine.GetDisplayLines();
+								var from = GetInt(root, "from");
+								if (from > 0 && from < lines.Length)
+									lines = lines.Skip(lines.Length - from).ToArray();
+								Send(new { t = "log", lines });
+							}
+							break;
+
 						// 画面のボタン一覧。画面側はこれで大きなボタンを作る
 						case "buttons":
 							SendButtons();
@@ -769,7 +780,12 @@ namespace MinorShift.Emuera.WebHost
 							// レイアウト確定前は 0 が飛んでくることがある。潰れた画面を作らないよう弾く
 							if (w < 200 || h < 200)
 								break;
-							engine.Resize(w, h);
+							// 画面側の拡大率も一緒に受け取る。幅だけから倍率を推測すると
+							// wrap 幅と config 幅が無関係なので当たらない
+							double scale = 1.0;
+							if (root.TryGetProperty("scale", out var sc) && sc.TryGetDouble(out var scv) && scv > 0)
+								scale = scv;
+							engine.Resize(w, h, scale);
 							var newSize = engine.ClientSize;
 							Width = newSize.Width;
 							Height = newSize.Height;

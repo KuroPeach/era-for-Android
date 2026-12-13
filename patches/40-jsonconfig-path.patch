@@ -1,0 +1,31 @@
+diff --git a/upstream/emuera.em/Emuera/Runtime/Config/JSON/JSONConfig.cs b/upstream/emuera.em/Emuera/Runtime/Config/JSON/JSONConfig.cs
+index 0108e37..3e116ff 100644
+--- a/upstream/emuera.em/Emuera/Runtime/Config/JSON/JSONConfig.cs
++++ b/upstream/emuera.em/Emuera/Runtime/Config/JSON/JSONConfig.cs
+@@ -9,10 +9,17 @@ static class JSONConfig
+ 	public static JSONConfigData Data;
+ 
+ 	const string _configFileName = "setting.json";
+-	static string _configFilePath = Program.ExeDir + _configFileName;
++
++	// 毎回 Program.ExeDir から引き直す。
++	// static フィールドの初期化子にすると「最初に触ったときのゲームフォルダ」で
++	// 固定されてしまい、同じプロセスで別のゲームを開くと setting.json を
++	// 取り違える (UseScopedVariableInstruction が false 扱いになり、
++	// VARI/VARS を使うゲームが「識別子が解釈できない」で起動不能になる)。
++	static string ConfigFilePath => Program.ExeDir + _configFileName;
+ 
+ 	public static void Load()
+ 	{
++		string _configFilePath = ConfigFilePath;
+ 		if (!File.Exists(_configFilePath))
+ 		{
+ 			var defaultData = new JSONConfigData();
+@@ -28,6 +35,6 @@ static class JSONConfig
+ 	public static void Save()
+ 	{
+ 		var json = JsonSerializer.Serialize(Data);
+-		File.WriteAllText(_configFilePath, json);
++		File.WriteAllText(ConfigFilePath, json);
+ 	}
+ }
