@@ -101,7 +101,8 @@ jobs:
           echo "=== 查找 APK ==="
           find src/EraFlow.Android/bin -name "*.apk" -type f 2>/dev/null | tee apk-list.txt || true
           mkdir -p out
-          find src/EraFlow.Android/bin -name "*.apk" -type f -exec cp {} out/ \; 2>/dev/null || true
+          # 只收签名版：未签名的 app.eraflow.android.apk 一并复制会让下载里出现两个包。
+          find src/EraFlow.Android/bin -name "*-Signed.apk" -type f -exec cp {} out/ \; 2>/dev/null || true
           ls -la out/ || true
           # 校验签名确实是我们的固定密钥（指纹要与历史一致）
           for f in out/*.apk; do

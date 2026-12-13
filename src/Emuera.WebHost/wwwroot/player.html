@@ -263,7 +263,7 @@ function toggleKeypad(){
   if(on){$('kbState').textContent=$('status').textContent;setTimeout(()=>$('text').focus(),60);}
 }
 // ===== 文本日志：查看与复制 =====
-let logLines=[],lastResizeW=0,lastResizeH=0;
+let logLines=[],lastResizeW=0,lastResizeH=0,lastResizeScale=0;
 function toggleLog(){
   const panel=$('logPanel');
   if(!panel.hidden){panel.hidden=true;return}
@@ -449,6 +449,7 @@ function layoutImage(){
   screen.style.width=width+'px';
   screen.style.left=pan+'px';
 }
+let lastResizeSentAt=0;
 function resize(){
   layoutImage();
   clearTimeout(resizeTimer);
@@ -458,12 +459,17 @@ function resize(){
     const w=wrap.clientWidth,h=wrap.clientHeight;
     const wantW=Math.max(200,Math.round(w*setting.scale*2));
     const wantH=Math.max(200,Math.round(h*setting.scale*2));
-    if(wantW===lastResizeW&&wantH===lastResizeH)return;   // 同じなら送らない
-    lastResizeW=wantW;lastResizeH=wantH;
+    // scale が変わったら（pinch / applySettings 経由でも）必ず送る。
+    // 寸法だけの比較だと、倍率を戻したときに同じ寸法になって
+    // 送信がスキップされ、画面が古い倍率のまま残る (= 勝手に戻ったように見える)。
+    if(wantW===lastResizeW&&wantH===lastResizeH&&setting.scale===lastResizeScale)return;
+    lastResizeW=wantW;lastResizeH=wantH;lastResizeScale=setting.scale;
+    lastResizeSentAt=performance.now();
     send({t:'resize',w:wantW,h:wantH,scale:setting.scale});
   },120);
 }
-new ResizeObserver(resize).observe(wrap);
+// ResizeObserver 自激対策：送信直後に画布が伸びてまた発火するのを短時間無視する。
+new ResizeObserver(()=>{if(performance.now()-lastResizeSentAt<400)return;resize()}).observe(wrap);
 function toggle(){vibrate();const on=!$('sidebar').classList.contains('settings');if(on&&setting.compact){setting.compact=false;applyCompact();settingsSave()}$('sidebar').classList.toggle('settings',on);$('modeLabel').textContent=on?'设置':'游戏';$('modeIcon').setAttribute('href',on?'#sliders':'#keys');$('modeToggle').setAttribute('aria-label',on?'切换数字键盘':'切换侧栏设置');text.blur()}
 $('sidebar').addEventListener('dblclick',e=>{if(e.target.closest('input,button')||performance.now()-lastTouchToggle<600)return;e.preventDefault();toggle()});$('modeToggle').onclick=toggle;
 // Touch double tap is handled only on the header: repeated number keys remain input.
