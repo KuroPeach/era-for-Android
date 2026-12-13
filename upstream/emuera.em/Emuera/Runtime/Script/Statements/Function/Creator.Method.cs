@@ -2406,7 +2406,14 @@ internal static partial class FunctionMethodCreator
 			if (arguments[0] is SingleTerm && (arguments.Count == 1 || arguments[1] is SingleTerm))
 			{
 				VariableToken var = GlobalStatic.IdentifierDictionary.GetVariableToken(arguments[0].GetStrValue(exm), null, true);
-				if (var == null || var.IsReference)//可変長の場合は定数化できない
+				if (var == null)
+				{
+					// DIM 解決中に参照先変数がまだ定義されていない場合は、
+					// 再解釈の見込みがあるので IdentifierNotFoundCodeEE を投げて
+					// ErhLoader のリトライキューに戻してもらう (eraGVT の VARSIZE 依存)。
+					throw new IdentifierNotFoundCodeEE(string.Format(trerror.VarNotDefinedThisFunc.Text, arguments[0].GetStrValue(exm)));
+				}
+				if (var.IsReference)//可変長の場合は定数化できない
 					return false;
 				return true;
 			}
