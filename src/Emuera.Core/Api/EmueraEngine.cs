@@ -896,18 +896,15 @@ namespace MinorShift.Emuera.Api
 				if (zoom < 1.0) zoom = 1.0;          // 縮小はしない (固定幅を保つ)
 				if (zoom > 3.0) zoom = 3.0;          // 上げすぎるとメモリと転送が重い
 				double aspect = (double)height / width;
-				// レイアウト幅は fixedWidth のまま、実際の描画解像度だけ倍率を掛ける。
-				// 文字サイズ・行高も同じ倍率で拡大するので、CSS で引き伸ばしても
-				// ぼやけない (拡大 = 高解像度で描き直している状態になる)。
-				// 文字サイズは変えない。era のバリアントは config のフォントサイズを
-				// 前提に PRINTC の桁数や行位置を組んでいるので、勝手に変えると
-				// レイアウトが崩れる。代わりに同じフォントサイズのまま描画ピクセルだけ
-				// 増やす (FreeType は実ピクセルで字を描くので、これで精細になる)。
-				// 実際の描画ピクセルは倍率を掛ける。ここを fixedWidth のままにすると
-				// 画布が広がらず、拡大してもぼやけたままになる (以前の実装がこれだった)。
-				width = (int)Math.Round(fixedWidth * zoom);
+				// 拡大は画面側の CSS 伸縮だけで行う。画布を zoom 倍にすると
+				// 文字サイズ(Config.FontSize)は変わらないので、ゲームは固定幅の
+				// 領域にしか描画せず右が空白になる。さらに CSS 側も zoom 倍する
+				// ため 2 つの拡大が相殺され、見た目の文字は一切大きくならない
+				// (= 無効な拡大)。画布は fixedWidth のままにして、CSS の伸縮で
+				// 文字を本当に拡大させる。
+				width = fixedWidth;
 				height = (int)Math.Round(width * aspect);
-				pixelRatio = zoom;
+				pixelRatio = 1.0;
 			}
 			window.SetClientSize(width, FitToLines(height));
 		}
