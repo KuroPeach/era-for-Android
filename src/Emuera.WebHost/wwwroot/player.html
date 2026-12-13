@@ -263,7 +263,7 @@ function toggleKeypad(){
   if(on){$('kbState').textContent=$('status').textContent;setTimeout(()=>$('text').focus(),60);}
 }
 // ===== 文本日志：查看与复制 =====
-let logLines=[],lastResizeW=0,lastResizeH=0,lastResizeScale=0;
+let logLines=[];
 function toggleLog(){
   const panel=$('logPanel');
   if(!panel.hidden){panel.hidden=true;return}
@@ -428,10 +428,10 @@ function vibrate(){if(setting.haptic)native('haptic')}
 function message(s,top){const t=$('toast');t.textContent=s;t.classList.toggle('top',!!top);t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.remove('on');t.classList.remove('top')},2800)}
 function send(v){if(ws?.readyState===1){ws.send(JSON.stringify(v));return true}return false}
 function settingsSave(){native('settings',setting)}
-function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;resize();applyCompact();}
+function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;layoutImage();requestResize();applyCompact();}
 function applyCompact(){document.body.classList.toggle('compact',!!setting.compact);$('compact').setAttribute('aria-checked',String(!!setting.compact));$('collapse').setAttribute('aria-label',setting.compact?'展开侧栏':'收起侧栏')}
 window.Era={title:v=>{$('title').textContent=v;document.title=v+' · era for Android'},settings:v=>{setting={...setting,...v};applySettings()},error:message};
-function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});resize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items);padLabel(m.items);break;case 'log':renderLog(m.lines);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
+function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});requestResize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items);padLabel(m.items);break;case 'log':renderLog(m.lines);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
 async function frame(buffer){const d=new DataView(buffer);if(d.byteLength<16||d.getUint8(0)!==69||d.getUint8(1)!==77)return;scrollState(d.getInt32(8,true),d.getInt32(12,true));const blob=new Blob([buffer.slice(16)],{type:'image/png'}),url=URL.createObjectURL(blob);const pre=new Image();pre.onload=()=>{const old=frameURL;frameURL=url;screen.src=url;engineW=pre.naturalWidth;engineH=pre.naturalHeight;layoutImage();if(old)URL.revokeObjectURL(old);send({t:'ack'});};pre.onerror=()=>{URL.revokeObjectURL(url);send({t:'ack'})};pre.src=url;}
 function scrollState(s,max){scrollPos=s;scrollMax=max;$('latest').hidden=s>=max;}
 function setState(v){state=v;ready=!['loading','busy','void','none','error'].includes(v);if(v!=='busy')inFlight=false;const labels={loading:'加载中',busy:'运行中',integer:'数字输入',string:'文字输入',any:'等待输入',enter:'继续',mouse:'选择选项',void:'等待中',none:'就绪',error:'游戏错误',nomouse:'数字输入'};$('status').textContent=singleInput?'单键输入':labels[v]||'就绪';if(!$('kbFloat').hidden)$('kbState').textContent=$('status').textContent;$('status').classList.toggle('bad',v==='error');clearTimeout(busyTimer);if(v==='busy')busyTimer=setTimeout(()=>$('processing').classList.add('on'),400);else $('processing').classList.remove('on');text.inputMode=v==='string'||manualKeyboard?'text':'none';text.placeholder=v==='string'?'输入文字':v==='enter'?'点击继续':'输入数字';$('sendLabel').textContent=v==='enter'?'继续':'确认';updateInput();}
@@ -449,41 +449,45 @@ function layoutImage(){
   screen.style.width=width+'px';
   screen.style.left=pan+'px';
 }
-let lastResizeSentAt=0;
-function resize(){
-  layoutImage();
-  clearTimeout(resizeTimer);
-  resizeTimer=setTimeout(()=>{
-    // wrap の実サイズだけで送る。screen の表示幅 (= wrap×scale) を混ぜると
-    // 拡大 → 画布拡大 → ResizeObserver 再発火 → 倍率が戻る、のループになる
-    const w=wrap.clientWidth,h=wrap.clientHeight;
-    const wantW=Math.max(200,Math.round(w*setting.scale*2));
-    const wantH=Math.max(200,Math.round(h*setting.scale*2));
-    // scale が変わったら（pinch / applySettings 経由でも）必ず送る。
-    // 寸法だけの比較だと、倍率を戻したときに同じ寸法になって
-    // 送信がスキップされ、画面が古い倍率のまま残る (= 勝手に戻ったように見える)。
-    if(wantW===lastResizeW&&wantH===lastResizeH&&setting.scale===lastResizeScale)return;
-    lastResizeW=wantW;lastResizeH=wantH;lastResizeScale=setting.scale;
-    lastResizeSentAt=performance.now();
-    send({t:'resize',w:wantW,h:wantH,scale:setting.scale});
-  },120);
+// 缩放的唯一数据源是 setting.scale。
+// ResizeObserver 只更新 CSS，绝不回头发 resize——否则自激让画面自己缩回去。
+function requestResize(){
+  const w=wrap.clientWidth,h=wrap.clientHeight;
+  const wantW=Math.max(200,Math.round(w*setting.scale*2));
+  const wantH=Math.max(200,Math.round(h*setting.scale*2));
+  send({t:"resize",w:wantW,h:wantH,scale:setting.scale});
 }
-// ResizeObserver 自激対策：送信直後に画布が伸びてまた発火するのを短時間無視する。
-new ResizeObserver(()=>{if(performance.now()-lastResizeSentAt<400)return;resize()}).observe(wrap);
+// 统一改倍率入口：滑块和双指都走这里，保证显示与画面一致。
+function setScale(v){
+  setting.scale=Math.max(.8,Math.min(2,Math.round(v*40)/40));
+  const pct=Math.round(setting.scale*100);
+  $("scale").value=pct;
+  $("scaleValue").value=pct+"%";
+  pan=0;layoutImage();requestResize();
+}
+let obsW=0,obsH=0;
+new ResizeObserver(()=>{
+  layoutImage();
+  const w=wrap.clientWidth,h=wrap.clientHeight;
+  // 仅容器真的变化（旋转/窗口）才重发；画布放大带来的几像素抖动被阈值吃掉。
+  if(Math.abs(w-obsW)>60||Math.abs(h-obsH)>60){
+    obsW=w;obsH=h;requestResize();
+  }
+}).observe(wrap);
 function toggle(){vibrate();const on=!$('sidebar').classList.contains('settings');if(on&&setting.compact){setting.compact=false;applyCompact();settingsSave()}$('sidebar').classList.toggle('settings',on);$('modeLabel').textContent=on?'设置':'游戏';$('modeIcon').setAttribute('href',on?'#sliders':'#keys');$('modeToggle').setAttribute('aria-label',on?'切换数字键盘':'切换侧栏设置');text.blur()}
 $('sidebar').addEventListener('dblclick',e=>{if(e.target.closest('input,button')||performance.now()-lastTouchToggle<600)return;e.preventDefault();toggle()});$('modeToggle').onclick=toggle;
 // Touch double tap is handled only on the header: repeated number keys remain input.
 let lastHeadTap=0,lastTouchToggle=-1000;$('sidehead').addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.target.closest('button'))return;const now=performance.now();if(now-lastHeadTap<310){e.preventDefault();toggle();lastTouchToggle=now;lastHeadTap=0}else lastHeadTap=now});
 document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{if(singleInput){if(!ready||inFlight)return;text.value=b.dataset.key;submit()}else{vibrate();text.value+=b.dataset.key;text.dispatchEvent(new Event('input'))}});$('delete').onclick=()=>{vibrate();text.value=text.value.slice(0,-1)};$('delete').oncontextmenu=e=>{e.preventDefault();text.value=''};$('keyboard').onclick=()=>{manualKeyboard=!manualKeyboard;text.inputMode=manualKeyboard?'text':'none';if(manualKeyboard){text.focus();message('可输入文字、负数或粘贴内容')}else text.blur()};$('send').onclick=submit;text.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
 document.addEventListener('keydown',e=>{if(document.activeElement===text)return;if(e.key==='Enter'){e.preventDefault();submit()}else if(/^\d$/.test(e.key)){if(singleInput){text.value=e.key;submit()}else text.value+=e.key;e.preventDefault()}else if(e.key==='Backspace'){text.value=text.value.slice(0,-1);e.preventDefault()}else if(e.key==='Escape')toggle()});
-$('scale').oninput=()=>{setting.scale=Number($('scale').value)/100;lastResizeW=0;lastResizeH=0;$('scaleValue').value=$('scale').value+'%';pan=0;resize()};$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('setToggle').onclick=toggleSettings;$('setClose').onclick=toggleSettings;$('kbToggle').onclick=toggleKeypad;$('kbClose').onclick=toggleKeypad;$('logBtn').onclick=toggleLog;$('logClose').onclick=closeLog;$('logCopy').onclick=copyLog;$('padBtn').onclick=()=>{padOn?closePad():openPad()};$('padClose').onclick=closePad;$('bigBtn').onclick=toggleBig;$('bigClose').onclick=closeBig;$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
+$('scale').oninput=()=>setScale(Number($('scale').value)/100);$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('setToggle').onclick=toggleSettings;$('setClose').onclick=toggleSettings;$('kbToggle').onclick=toggleKeypad;$('kbClose').onclick=toggleKeypad;$('logBtn').onclick=toggleLog;$('logClose').onclick=closeLog;$('logCopy').onclick=copyLog;$('padBtn').onclick=()=>{padOn?closePad():openPad()};$('padClose').onclick=closePad;$('bigBtn').onclick=toggleBig;$('bigClose').onclick=closeBig;$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
 let gesture=null,scrollPending=0,scrollTick=0;
 function queueScroll(lines){scrollPending+=lines;if(!scrollTick)scrollTick=setTimeout(()=>{send({t:'scrollLines',n:scrollPending});scrollPending=0;scrollTick=0},35)}
 const pointers=new Map();let pinch=null;
 wrap.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={dist:Math.hypot(a.x-b.x,a.y-b.y),scale:setting.scale};gesture=null;$('processing').classList.remove('on');return}
 if(pointers.size===1){gesture={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,time:performance.now()}}wrap.setPointerCapture(e.pointerId)});
-wrap.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch.dist>0){const s2=Math.max(.8,Math.min(2,pinch.scale*d/pinch.dist));setting.scale=Math.round(s2*40)/40;applySettings();settingsSave()}}if(pinch)return;if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.lastX,dy=e.clientY-gesture.lastY;if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8)gesture.moved=true;if(gesture.moved){if(Math.abs(e.clientX-gesture.x)>Math.abs(e.clientY-gesture.y)&&setting.scale>1){pan+=dx;layoutImage()}else{const pixels=lineHeight*(wrap.clientWidth*setting.scale/engineW),n=Math.trunc(dy/Math.max(pixels,8));if(n){queueScroll(n);gesture.lastY=e.clientY}}gesture.lastX=e.clientX}});
+wrap.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch.dist>0){const s2=Math.max(.8,Math.min(2,pinch.scale*d/pinch.dist));setScale(s2);settingsSave()}}if(pinch)return;if(!gesture||gesture.id!==e.pointerId)return;const dx=e.clientX-gesture.lastX,dy=e.clientY-gesture.lastY;if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>8)gesture.moved=true;if(gesture.moved){if(Math.abs(e.clientX-gesture.x)>Math.abs(e.clientY-gesture.y)&&setting.scale>1){pan+=dx;layoutImage()}else{const pixels=lineHeight*(wrap.clientWidth*setting.scale/engineW),n=Math.trunc(dy/Math.max(pixels,8));if(n){queueScroll(n);gesture.lastY=e.clientY}}gesture.lastX=e.clientX}});
 wrap.addEventListener('pointerup',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!gesture||gesture.id!==e.pointerId)return;if(!gesture.moved&&ready&&!inFlight){const rect=screen.getBoundingClientRect(),x=Math.round((e.clientX-rect.left)*engineW/rect.width),y=Math.round((e.clientY-rect.top)*engineH/rect.height);if(x>=0&&y>=0&&x<engineW&&y<engineH){inFlight=true;updateInput();send({t:'click',x,y,right:performance.now()-gesture.time>600,id:Date.now()%1000000})}}gesture=null});wrap.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;gesture=null});wrap.addEventListener('contextmenu',e=>e.preventDefault());wrap.addEventListener('wheel',e=>{e.preventDefault();queueScroll(Math.sign(-e.deltaY)*3)},{passive:false});
 if(!sessionStorage.getItem('hint')){setTimeout(()=>$('hint').classList.add('on'),900);setTimeout(()=>$('hint').classList.remove('on'),4300);sessionStorage.setItem('hint','1')}connect();
 </script></body></html>
