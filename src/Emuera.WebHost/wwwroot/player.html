@@ -48,7 +48,8 @@
 
 
 
-#bigPanel,#padPanel{position:fixed;top:64px;right:14px;bottom:14px;width:40%;background:rgba(16,21,13,.45);border:1px solid #ffffff1a;border-radius:20px;z-index:21;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px #00000090}
+#padPanel{position:fixed;top:64px;right:14px;bottom:14px;width:40%;background:rgba(16,21,13,.45);border:1px solid #ffffff1a;border-radius:20px;z-index:21;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px #00000090}
+#bigPanel{position:fixed;top:64px;right:14px;bottom:14px;width:min(52%,560px);background:rgba(16,21,13,.45);border:1px solid #ffffff1a;border-radius:20px;z-index:21;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px #00000090}
 #bigPanel[hidden],#padPanel[hidden]{display:none}
 #bigPanel[hidden],#padPanel[hidden]{display:none}
 .bighead,.padhead{background:rgba(10,14,8,.55);height:44px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;border-bottom:1px solid #ffffff14}
@@ -57,7 +58,7 @@
 .bighead button,.padhead button{width:30px;height:30px;flex:none;border-radius:50%;background:#ffffff12;color:#c8ddb8;display:grid;place-items:center}
 .bighead button:hover,.padhead button:hover{background:#ffffff22}
 #bigList{flex:1;overflow:auto;padding:8px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;scrollbar-width:thin}
-.bigbtn{background:rgba(45,57,38,.55);color:#e6f0db;border:1px solid #ffffff14;border-radius:7px;padding:5px 7px;font-size:12px;line-height:1.2;text-align:left;word-break:break-word;max-width:min(100%,220px);flex:0 0 auto;transition:background .15s,transform .1s}
+.bigbtn{background:rgba(45,57,38,.55);color:#e6f0db;border:1px solid #ffffff14;border-radius:7px;padding:4px 6px;font-size:11px;line-height:1.2;text-align:left;word-break:break-word;max-width:min(100%,132px);flex:0 0 auto;transition:background .15s,transform .1s}
 .bigbtn:active{background:rgba(90,115,72,.7);transform:scale(.96)}
 
 .bigempty{padding:30px 16px;text-align:center;color:#8fa382;font-size:12px;line-height:1.7}
@@ -263,10 +264,12 @@ function toggleKeypad(){
 }
 // ===== 文本日志：查看与复制 =====
 let logLines=[],lastResizeW=0,lastResizeH=0;
-function openLog(){
-  send({t:'log'});
-  $('logPanel').hidden=false;
+function toggleLog(){
+  const panel=$('logPanel');
+  if(!panel.hidden){panel.hidden=true;return}
+  panel.hidden=false;
   $('logBody').textContent='正在读取…';
+  send({t:'log'});
 }
 function closeLog(){$('logPanel').hidden=true}
 function renderLog(lines){
@@ -320,10 +323,12 @@ function padAction(act){
   }
 }
 // ===== 按钮放大：抓取当前画面的按钮，做成大号列表 =====
-function openBig(){
-  send({t:'buttons'});
-  $('bigPanel').hidden=false;
+function toggleBig(){
+  const panel=$('bigPanel');
+  if(!panel.hidden){panel.hidden=true;return}
+  panel.hidden=false;
   $('bigList').innerHTML='<div class="bigempty">正在读取按钮…</div>';
+  send({t:'buttons'});
 }
 function closeBig(){$('bigPanel').hidden=true}
 // 方向键只移动高亮，不点击；按「确认」才真点。
@@ -465,7 +470,7 @@ $('sidebar').addEventListener('dblclick',e=>{if(e.target.closest('input,button')
 let lastHeadTap=0,lastTouchToggle=-1000;$('sidehead').addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.target.closest('button'))return;const now=performance.now();if(now-lastHeadTap<310){e.preventDefault();toggle();lastTouchToggle=now;lastHeadTap=0}else lastHeadTap=now});
 document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{if(singleInput){if(!ready||inFlight)return;text.value=b.dataset.key;submit()}else{vibrate();text.value+=b.dataset.key;text.dispatchEvent(new Event('input'))}});$('delete').onclick=()=>{vibrate();text.value=text.value.slice(0,-1)};$('delete').oncontextmenu=e=>{e.preventDefault();text.value=''};$('keyboard').onclick=()=>{manualKeyboard=!manualKeyboard;text.inputMode=manualKeyboard?'text':'none';if(manualKeyboard){text.focus();message('可输入文字、负数或粘贴内容')}else text.blur()};$('send').onclick=submit;text.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
 document.addEventListener('keydown',e=>{if(document.activeElement===text)return;if(e.key==='Enter'){e.preventDefault();submit()}else if(/^\d$/.test(e.key)){if(singleInput){text.value=e.key;submit()}else text.value+=e.key;e.preventDefault()}else if(e.key==='Backspace'){text.value=text.value.slice(0,-1);e.preventDefault()}else if(e.key==='Escape')toggle()});
-$('scale').oninput=()=>{setting.scale=Number($('scale').value)/100;lastResizeW=0;lastResizeH=0;$('scaleValue').value=$('scale').value+'%';pan=0;resize()};$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('setToggle').onclick=toggleSettings;$('setClose').onclick=toggleSettings;$('kbToggle').onclick=toggleKeypad;$('kbClose').onclick=toggleKeypad;$('logBtn').onclick=openLog;$('logClose').onclick=closeLog;$('logCopy').onclick=copyLog;$('padBtn').onclick=()=>{padOn?closePad():openPad()};$('padClose').onclick=closePad;$('bigBtn').onclick=openBig;$('bigClose').onclick=closeBig;$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
+$('scale').oninput=()=>{setting.scale=Number($('scale').value)/100;lastResizeW=0;lastResizeH=0;$('scaleValue').value=$('scale').value+'%';pan=0;resize()};$('scale').onchange=settingsSave;['images','haptic','left'].forEach(id=>$(id).onclick=()=>{setting[id]=!setting[id];applySettings();settingsSave()});$('setToggle').onclick=toggleSettings;$('setClose').onclick=toggleSettings;$('kbToggle').onclick=toggleKeypad;$('kbClose').onclick=toggleKeypad;$('logBtn').onclick=toggleLog;$('logClose').onclick=closeLog;$('logCopy').onclick=copyLog;$('padBtn').onclick=()=>{padOn?closePad():openPad()};$('padClose').onclick=closePad;$('bigBtn').onclick=toggleBig;$('bigClose').onclick=closeBig;$('gameConfig').onclick=openConfig;$('cfgBack').onclick=closeConfig;$('reset').onclick=()=>{setting.scale=1;setting.images=true;setting.left=false;setting.compact=false;applySettings();settingsSave()};$('collapse').onclick=()=>{if($('sidebar').classList.contains('settings'))toggle();vibrate();setting.compact=!setting.compact;applyCompact();settingsSave()};$('expand').onclick=()=>{vibrate();setting.compact=false;applyCompact();settingsSave()};$('compact').onclick=()=>{setting.compact=!setting.compact;if(setting.compact&&$('sidebar').classList.contains('settings'))toggle();applyCompact();settingsSave()};$('saveHelp').onclick=()=>message('使用游戏内的存档选项保存；游戏库可导出备份');$('home').onclick=()=>native('home');$('reconnect').onclick=connect;$('latest').onclick=()=>send({t:'latest'});
 let gesture=null,scrollPending=0,scrollTick=0;
 function queueScroll(lines){scrollPending+=lines;if(!scrollTick)scrollTick=setTimeout(()=>{send({t:'scrollLines',n:scrollPending});scrollPending=0;scrollTick=0},35)}
 const pointers=new Map();let pinch=null;
