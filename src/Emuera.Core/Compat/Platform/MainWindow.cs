@@ -368,10 +368,20 @@ namespace MinorShift.Emuera.Forms
 			// 領域からはみ出して欠ける。ビットマップだけ少し高く確保して受け止める。
 			int bufferHeight = h + BottomOverflowMargin;
 
-			if (backBuffer == null || backBuffer.Width != w || backBuffer.Height != bufferHeight)
+			// EraFlow(Android): スーパーサンプリング描画。
+			// 論理サイズ (w×h) はそのまま保ち（ゲームの座標・行高は不変）、
+			// ビットマップだけ ss 倍で確保し、描画時に Graphics を ss 倍
+			// スケールする。OnPaint は論理座標で描き、SKCanvas が実ピクセルへ
+			// 拡大するので、文字が高解像度で描かれる。LocalClipBounds も
+			// 論理値のままなので OnPaint 側のレイアウト計算は狂わない。
+			int ss = Math.Max(Runtime.Config.Config.SuperSample, 1);
+			int bufW = w * ss;
+			int bufH = bufferHeight * ss;
+
+			if (backBuffer == null || backBuffer.Width != bufW || backBuffer.Height != bufH)
 			{
 				backBuffer?.Dispose();
-				backBuffer = new Bitmap(w, bufferHeight);
+				backBuffer = new Bitmap(bufW, bufH);
 				MainPicBox.Image = backBuffer;
 			}
 			painting = true;
@@ -379,6 +389,8 @@ namespace MinorShift.Emuera.Forms
 			try
 			{
 				using var graph = Graphics.FromImage(backBuffer);
+				if (ss > 1)
+					graph.ScaleTransform(ss, ss);
 				Console.OnPaint(graph);
 				System.Threading.Interlocked.Increment(ref paintCount);
 				// 描き切ったときだけ落とす。上の早期 return (再入) では落とさない
