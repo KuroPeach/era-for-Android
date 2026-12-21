@@ -532,7 +532,24 @@ internal static class Config
 	/// 1 = 上流どおり。2 = フォント/行高/描画領域を 2 倍で描き、
 	/// 画面側で CSS 縮小して高解像度表示する。
 	/// </summary>
-	public const int SuperSample = 2;
+	/// <remarks>
+	/// 環境変数 <c>ANDEMUERA_SUPERSAMPLE</c> で上書きできる (1 で無効、
+	/// 1.5 で折衷)。端末が重い / 画布が大きいゲームで操作が詰まるとき用。
+	/// 既定は 2。
+	/// </remarks>
+	public static double SuperSample =>
+		superSample ??= ParseSuperSample();
+
+	static double? superSample;
+
+	static double ParseSuperSample()
+	{
+		var raw = Environment.GetEnvironmentVariable("ANDEMUERA_SUPERSAMPLE");
+		if (double.TryParse(raw, System.Globalization.NumberStyles.Float,
+				System.Globalization.CultureInfo.InvariantCulture, out var v))
+			return v >= 1.0 && v <= 3.0 ? v : 2.0;
+		return 2.0;
+	}
 	public static int FPS { get; private set; }
 	//public static int SkipFrame { get; private set; }
 	public static int ScrollHeight { get; private set; }

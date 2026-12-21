@@ -374,9 +374,9 @@ namespace MinorShift.Emuera.Forms
 			// スケールする。OnPaint は論理座標で描き、SKCanvas が実ピクセルへ
 			// 拡大するので、文字が高解像度で描かれる。LocalClipBounds も
 			// 論理値のままなので OnPaint 側のレイアウト計算は狂わない。
-			int ss = Math.Max(Runtime.Config.Config.SuperSample, 1);
-			int bufW = w * ss;
-			int bufH = bufferHeight * ss;
+			double ss = Math.Max(Runtime.Config.Config.SuperSample, 1.0);
+			int bufW = (int)Math.Round(w * ss);
+			int bufH = (int)Math.Round(bufferHeight * ss);
 
 			if (backBuffer == null || backBuffer.Width != bufW || backBuffer.Height != bufH)
 			{
@@ -389,8 +389,8 @@ namespace MinorShift.Emuera.Forms
 			try
 			{
 				using var graph = Graphics.FromImage(backBuffer);
-				if (ss > 1)
-					graph.ScaleTransform(ss, ss);
+				if (ss > 1.0)
+					graph.ScaleTransform((float)ss, (float)ss);
 				Console.OnPaint(graph);
 				System.Threading.Interlocked.Increment(ref paintCount);
 				// 描き切ったときだけ落とす。上の早期 return (再入) では落とさない

@@ -490,7 +490,7 @@ namespace MinorShift.Emuera.Api
 		public int LineHeight => Config.LineHeight;
 
 		/// <summary>描画のスーパーサンプリング倍率 (画面側の座標換算に使う)。</summary>
-		public int SuperSample => Config.SuperSample;
+		public double SuperSample => Config.SuperSample;
 
 		/// <summary>
 		/// ログの現在位置と総行数。<c>Value == Max</c> なら最新行を表示している。
@@ -797,10 +797,16 @@ namespace MinorShift.Emuera.Api
 		/// </code>
 		/// フィルタと圧縮レベルは可逆なので、出力画素はどの設定でも完全に一致する。
 		/// </summary>
-		public static PngFilterMode PngFilter { get; set; } = PngFilterMode.None;
+		public static PngFilterMode PngFilter { get; set; } = PngFilterMode.Up;
 
 		/// <summary>PNG の zlib 圧縮レベル (0〜9)。Skia の既定は 6。</summary>
-		public static int PngZLibLevel { get; set; } = 3;
+		/// <remarks>
+		/// EraFlow(Android): スーパーサンプリングで画布が 2 倍 (3200×1804) になると
+		/// PNG エンコードが 600ms を超え、フレーム送信が詰まって操作が重くなる。
+		/// Up/1 は 472ms・4.2MB (None/3 は 606ms・5.6MB) で時間もサイズも減る。
+		/// 可逆なので画素は同じ。
+		/// </remarks>
+		public static int PngZLibLevel { get; set; } = 1;
 
 		static SkiaSharp.SKPngEncoderFilterFlags ToSkiaFilter(PngFilterMode mode) => mode switch
 		{

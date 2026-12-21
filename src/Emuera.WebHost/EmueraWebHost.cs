@@ -166,10 +166,26 @@ namespace MinorShift.Emuera.WebHost
 		/// スクリプト実行中に途中経過を焼く間隔 (ms)。
 		/// <c>ANDEMUERA_LIVE_FRAME_MS=0</c> で従来動作 (実行中は 1 枚も出さない) に戻せる。
 		/// </summary>
+		/// <summary>
+		/// スーパーサンプリング倍率を考慮した実時間隔。
+		/// 超采样 2× だと 1 枚焼くのに ~600ms かかるので、100ms 間隔で
+		/// 挑み続けると描画スレッドが埋まり、スクリプト実行まで詰まる
+		/// (= 「極慢」の正体)。倍率の二乗で間隔を広げる。
+		/// </summary>
 		static readonly long LiveFrameIntervalMs =
 			long.TryParse(Environment.GetEnvironmentVariable("ANDEMUERA_LIVE_FRAME_MS"), out var envMs) && envMs >= 0
 				? envMs
 				: 100;
+
+		/// <summary>実効間隔 (超采样倍率を掛けたもの)。</summary>
+		long EffectiveLiveFrameIntervalMs
+		{
+			get
+			{
+				double ss = Math.Max(engine?.SuperSample ?? 1.0, 1.0);
+				return ss <= 1.0 ? LiveFrameIntervalMs : (long)(LiveFrameIntervalMs * ss * ss);
+			}
+		}
 
 		/// <summary>
 		/// スクリプト実行中の割り込み描画。呼び出し元は gate を握っている実行スレッド自身。
@@ -184,11 +200,12 @@ namespace MinorShift.Emuera.WebHost
 		public bool TryPushFrameNow()
 		{
 			System.Threading.Interlocked.Increment(ref liveCalls);
-			if (LiveFrameIntervalMs <= 0 || !binaryFrames || engine == null || pushingFrame)
+			long interval = EffectiveLiveFrameIntervalMs;
+			if (interval <= 0 || !binaryFrames || engine == null || pushingFrame)
 				return false;
 
 			long now = Environment.TickCount64;
-			if (now - lastPushTicks < LiveFrameIntervalMs)
+			if (now - lastPushTicks < interval)
 			{
 				System.Threading.Interlocked.Increment(ref liveThrottled);
 				return false;
@@ -551,7 +568,7 @@ namespace MinorShift.Emuera.WebHost
 							// 実行中の割り込み描画の内訳。
 							// calls = RepaintNow から呼ばれた回数 / throttled = 間隔で見送り /
 							// noGate = 他スレッドが gate を持っていて見送り / sent = 実際に焼いて送った
-							live = new { calls = liveCalls, throttled = liveThrottled, noGate = liveNoGate, sent = liveSent, intervalMs = LiveFrameIntervalMs },
+							live = new { calls = liveCalls, throttled = liveThrottled, noGate = liveNoGate, sent = liveSent, intervalMs = EffectiveLiveFrameIntervalMs },
 							pngBytes = screenCache?.Length ?? 0,
 							renderMs = Math.Round(renderMs, 2),
 							hashMs = Math.Round(hashMs, 2),
