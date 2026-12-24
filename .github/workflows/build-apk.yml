@@ -133,6 +133,9 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Rename release note to ASCII filename
+        run: cp 使用说明.md README-使用说明.md
+
       - name: Publish GitHub Release
         # 未登录用户无法下载 Actions artifact；参考 era-maou-android，
         # 用 softprops/action-gh-release 自动发布公开 Release，免登录即可下载 APK。
@@ -146,7 +149,7 @@ jobs:
             用法见附件 `使用说明.md`。
           files: |
             out/*.apk
-            使用说明.md:README-使用说明.md
+            README-使用说明.md
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
