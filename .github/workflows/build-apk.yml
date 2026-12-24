@@ -146,7 +146,7 @@ jobs:
             用法见附件 `使用说明.md`。
           files: |
             out/*.apk
-            使用说明.md
+            使用说明.md:README-使用说明.md
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
