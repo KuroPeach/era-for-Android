@@ -1,9 +1,17 @@
 name: Build APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      release:
+        description: '构建完成后发布 Release（按需发布，不勾选只出 artifact）'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -128,7 +136,7 @@ jobs:
       - name: Publish GitHub Release
         # 未登录用户无法下载 Actions artifact；参考 era-maou-android，
         # 用 softprops/action-gh-release 自动发布公开 Release，免登录即可下载 APK。
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
@@ -141,4 +149,4 @@ jobs:
             使用说明.md
           fail_on_unmatched_files: true
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
