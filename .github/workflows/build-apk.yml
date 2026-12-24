@@ -124,3 +124,18 @@ jobs:
           path: out/*.apk
           retention-days: 30
           if-no-files-found: warn
+
+      - name: Publish GitHub Release
+        # 未登录用户无法下载 Actions artifact；每次成功构建自动更新公开 Release，
+        # 让任何人都能直接从 Releases 页拿到最新签名 APK。
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ github.run_number }}
+          APK: ${{ github.workspace }}/out/app.eraflow.android-Signed.apk
+        run: |
+          [ -f "$APK" ] || { echo "no signed APK, skip release"; exit 0; }
+          gh release view "$TAG" >/dev/null 2>&1 && gh release delete "$TAG" --yes
+          gh release create "$TAG" "$APK" 使用说明.md \
+            --title "era for Android 1.2.${{ github.run_number }}（改版启动器）" \
+            --notes "直读 /sdcard 外部游戏目录的改版启动器（纯 arm64-v8a，固定签名，可直接覆盖安装）。用法见 使用说明.md。"
