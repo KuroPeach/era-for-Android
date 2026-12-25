@@ -8,7 +8,7 @@
 .readerbar #title{min-width:0;flex:1 1 auto}
 .readerbar #status{flex:none;max-width:56px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:420px){.readerbar #status{display:none}.readerbar #title{font-size:11px}}#title{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px;font-weight:500;flex:1;opacity:.8}.icon{width:36px;height:36px;border-radius:50%;background:transparent;display:grid;place-items:center;flex:none}#status{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}#status:before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent)}#status.bad:before{background:#ffb4ab}#screenWrap{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background:#000}#screen{position:absolute;left:0;bottom:0;width:100%;max-width:none;max-height:none;pointer-events:none;transform-origin:left bottom;-webkit-user-drag:none;image-rendering:auto}#latest{position:absolute;right:14px;bottom:14px;border:1px solid #506244;background:#26301de8;color:var(--accent);border-radius:30px;padding:9px 15px;font-size:12px;z-index:2}#latest[hidden]{display:none}.sidebar{width:var(--sidebar-w);transition:width .3s cubic-bezier(.2,.8,.2,1),padding .3s cubic-bezier(.2,.8,.2,1);flex:none;display:flex;flex-direction:column;gap:7px;border-radius:24px;background:var(--panel);padding:10px;overflow:hidden}.sidehead{height:38px;flex:none;display:flex;align-items:center;justify-content:space-between;touch-action:manipulation;border-radius:16px;padding:0 4px}.mode{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;letter-spacing:1px}.mode svg{width:18px}.modeToggle{height:34px;width:38px;border-radius:15px;background:#313d29;color:var(--accent);display:grid;place-items:center}.playcontrols{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px}.inputrow{height:44px;flex:none;display:flex;align-items:center;padding:0 12px;gap:8px;background:#121a0e;border-radius:16px;border:1px solid #38462e}.prefix{font-size:19px;color:#889d76}#text{background:none;outline:none;border:0;color:var(--accent);width:100%;min-width:0;font-size:22px;letter-spacing:2px;text-align:right;caret-color:var(--accent)}#text::placeholder{color:#68765b;font-size:12px;letter-spacing:0}#keypad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:5px;flex:1;min-height:152px}#keypad button{background:var(--key);font-size:25px;font-weight:450;border-radius:18px;min-height:34px;display:grid;place-items:center}#keypad button:nth-child(2n){border-radius:24px}#keypad .utility{font-size:15px;color:var(--muted);background:#26311f}#send{background:var(--accent);color:#22391a;height:45px;flex:none;border-radius:30px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px;font-weight:650}#send:disabled{opacity:.4}#settings{display:none;overflow:auto;flex:1;min-height:0;padding:5px 3px;scrollbar-width:none}.sidebar.settings .playcontrols{display:none}.sidebar.settings #settings{display:block}.setting{padding:12px 0;border-bottom:1px solid #35402d}.setting:first-child{padding-top:3px}.settinglabel{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:12px}.settinglabel output{color:var(--accent);font-size:12px}input[type=range]{width:100%;accent-color:var(--accent);height:24px;margin:0}.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:13px}.switch{width:45px;height:28px;border-radius:20px;background:#46513e;border:1px solid #7c8b6e;position:relative;flex:none}.switch:after{content:'';position:absolute;left:6px;top:6px;width:14px;height:14px;border-radius:50%;background:#c1cbb8;transition:.2s}.switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}.switch[aria-checked=true]:after{left:20px;top:4px;width:18px;height:18px;background:#37552b}.setting .outline{border:1px solid #5b6a4e;background:none;border-radius:30px;width:100%;height:40px;color:var(--accent);font-size:12px}.tiny{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0}.toast{position:absolute;bottom:24px;left:calc((100% - var(--sidebar-w))/2);transform:translate(-50%,15px);padding:11px 16px;border-radius:18px;background:#d8e6cb;color:#26341d;font-size:12px;z-index:10;opacity:0;max-width:55vw;pointer-events:none;transition:.2s}.toast.on{opacity:1;transform:translate(-50%,0)}.toast.top{top:10px;bottom:auto;transform:translate(-50%,-15px)}.toast.top.on{transform:translate(-50%,0)}#processing{position:absolute;inset:0;background:#0005;display:none;place-items:center;pointer-events:none}#processing.on{display:grid}.ring{height:34px;width:34px;border:3px solid #c8eead44;border-top-color:var(--accent);border-radius:40%;animation:spin 1s linear infinite}#connection{position:absolute;inset:0;background:#11150fd9;display:none;place-content:center;gap:16px;text-align:center;z-index:6;font-size:14px}#connection.on{display:grid}#connection button{background:var(--accent);color:#233b1a;border-radius:30px;padding:12px 25px}#hint{position:absolute;right:calc(var(--sidebar-w) + 20px);top:61px;border-radius:12px;background:#d8c7ef;color:#372d49;padding:9px 13px;font-size:12px;pointer-events:none;z-index:4;opacity:0;transition:opacity .3s}#hint.on{opacity:1}@keyframes spin{to{transform:rotate(360deg)}}@media(max-height:370px){:root{--sidebar-w:204px}#app{padding:5px;gap:5px}.sidebar{padding:7px;gap:4px}.sidehead{height:30px}.playcontrols{gap:4px}.inputrow{height:36px}#keypad{min-height:132px;gap:4px}#keypad button{font-size:23px}#send{height:38px}.readerbar{height:34px}}@media(min-width:1100px){:root{--sidebar-w:260px}.sidebar{padding:14px;gap:12px}.playcontrols{gap:12px}#keypad{gap:8px}#keypad button{font-size:31px}#send{height:54px}}body.compact{--sidebar-w:0px}.sideactions{display:flex;gap:6px;flex:none}#collapse svg{transition:transform .3s cubic-bezier(.2,.8,.2,1)}#app.left #collapse svg{transform:scaleX(-1)}body.compact .sidebar{padding:0;gap:0}body.compact #app{gap:0}#expand{position:fixed;right:0;top:50%;transform:translateY(-50%);width:36px;height:72px;padding:0;touch-action:manipulation;border-radius:22px 0 0 22px;background:#26301de8;color:var(--accent);display:none;place-items:center;z-index:5}#expand svg{width:20px;height:20px;transform:rotate(180deg)}#app.left ~ #expand{right:auto;left:0;border-radius:0 22px 22px 0}#app.left ~ #expand svg{transform:none}body.compact #expand{display:grid}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media(max-height:300px){#app.keyboard #keypad{display:none}#app.keyboard .playcontrols{justify-content:space-between}}#configPanel{position:absolute;inset:8px;background:var(--panel);border-radius:22px;z-index:20;display:flex;flex-direction:column;overflow:hidden}
+@media(max-height:300px){#app.keyboard #keypad,#app.keyboard ~ #kbFloat #keypad{display:none}#app.keyboard .playcontrols,#app.keyboard ~ #kbFloat .playcontrols{justify-content:space-between}}#configPanel{position:absolute;inset:8px;background:var(--panel);border-radius:22px;z-index:20;display:flex;flex-direction:column;overflow:hidden}
 #configPanel[hidden]{display:none}
 .cfghead{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;border-bottom:1px solid #35402d}
 .cfghead b{font-size:14px}
@@ -62,7 +62,7 @@
 .bigbtn:active{background:rgba(90,115,72,.7);transform:scale(.96)}
 
 .bigempty{padding:30px 16px;text-align:center;color:#8fa382;font-size:12px;line-height:1.7}
-.padbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:14px}
+.padbody{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:18px;padding:14px;overflow:auto}
 .dpad{position:relative;width:150px;height:150px;flex:none}
 .dpad button{position:absolute;width:48px;height:48px;border-radius:15px;background:#ffffff10;color:var(--accent);font-size:15px;display:grid;place-items:center;border:1px solid #ffffff14;transition:background .12s,transform .1s}
 .dpad button:active{background:#c8eead33;transform:scale(.94)}
@@ -110,6 +110,9 @@
 #app.left ~ #bigPanel,#app.left ~ #padPanel,
 #app.left ~ #logPanel,#app.left ~ #kbFloat,#app.left ~ #setFloat{right:auto;left:14px}
 #app.left ~ #hint{right:auto;left:14px}
+/* 悬浮面板自适应：视口变矮/变窄时由 fitPanels() 整体等比缩小，标题与关闭键始终留在屏内 */
+#kbFloat,#setFloat,#padPanel,#bigPanel,#logPanel{transform-origin:right bottom}
+#app.left ~ #kbFloat,#app.left ~ #setFloat,#app.left ~ #padPanel,#app.left ~ #bigPanel,#app.left ~ #logPanel{transform-origin:left bottom}
 </style></head><body>
 <svg style="display:none"><symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol><symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="keys" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 8h.1M12 8h.1M16 8h.1M8 12h.1M12 12h.1M16 12h.1M8 16h8"/></symbol><symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol></svg>
 <div id="app"><section class="reader"><header class="readerbar"><button class="icon" id="home" aria-label="返回游戏库"><svg><use href="#back"/></svg></button><div id="title">era for Android</div><button class="icon" id="setToggle" aria-label="打开设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button><button class="icon" id="kbToggle" aria-label="打开数字键盘"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M10 14h.01M14 14h.01M18 14h.01"/></svg></button><button class="icon" id="logBtn" aria-label="查看与复制文本"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg></button><button class="icon" id="bigBtn" aria-label="放大按钮列表"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="8" height="5" rx="1.5"/><rect x="13" y="7" width="8" height="5" rx="1.5"/><rect x="3" y="14" width="8" height="5" rx="1.5"/><rect x="13" y="14" width="8" height="5" rx="1.5"/></svg></button><button class="icon" id="padBtn" aria-label="虚拟手柄"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3.2"/><circle cx="16.5" cy="12" r="2.4"/><path d="M4 18c1.2-1.6 2.6-2.4 4-2.4s2.8.8 4 2.4"/></svg></button><div id="status">连接中</div></header><div id="screenWrap"><img id="screen" alt="游戏画面" draggable="false"><button id="latest" hidden>回到最新 ↓</button><div id="processing"><div class="ring"></div></div><div id="connection"><div id="connectionText">连接已断开</div><button id="reconnect">重新连接</button></div></div></section>
@@ -247,6 +250,7 @@ function toggleSettings(){
   const on=$('setFloat').hidden;
   $('setFloat').hidden=!on;
   if(on)renderSettingsFromSetting();
+  fitPanels();scheduleFitSoon();
 }
 function renderSettingsFromSetting(){
   // 滑块值在 applySettings 里已经同步，这里只保证面板打开时是最新的
@@ -254,6 +258,7 @@ function renderSettingsFromSetting(){
   $('scaleValue').value=Math.round(setting.scale*100)+'%';
   for(const id of ['images','haptic','left','compact'])
     $(id).setAttribute('aria-checked',String(!!setting[id]));
+  scheduleFit();
 }
 // ===== 悬浮数字键盘：不挤占正文，直接盖在画面上 =====
 function toggleKeypad(){
@@ -261,6 +266,7 @@ function toggleKeypad(){
   $('kbFloat').hidden=!on;
   document.body.classList.toggle('kbOpen',on);
   if(on){$('kbState').textContent=$('status').textContent;setTimeout(()=>$('text').focus(),60);}
+  fitPanels();scheduleFitSoon();
 }
 // ===== 文本日志：查看与复制 =====
 let logLines=[];
@@ -268,6 +274,7 @@ function toggleLog(){
   const panel=$('logPanel');
   if(!panel.hidden){panel.hidden=true;return}
   panel.hidden=false;
+  fitPanels();scheduleFitSoon();
   $('logBody').textContent='正在读取…';
   send({t:'log'});
 }
@@ -277,6 +284,7 @@ function renderLog(lines){
   $('logCount').textContent=logLines.length?logLines.length+' 行':'';
   $('logBody').textContent=logLines.join('\n');
   $('logBody').scrollTop=$('logBody').scrollHeight;
+  scheduleFit();
 }
 function copyLog(){
   const text=logLines.join('\n');
@@ -301,6 +309,7 @@ function legacyCopy(text){
 let padOn=false;
 function openPad(){
   padOn=true;$('padPanel').hidden=false;
+  fitPanels();scheduleFitSoon();
   send({t:'buttons'});
   message('用方向键选按钮，或直接点动作键');
 }
@@ -308,7 +317,7 @@ function closePad(){padOn=false;$('padPanel').hidden=true}
 function padLabel(items){
   if(!padOn||!items)return;
   padItems=(items||[]).filter(x=>String(x.text||'').trim());
-  padIdx=-1;padRender();
+  padIdx=-1;padRender();scheduleFit();
 }
 
 // 动作键：继续 / 跳过 / 返回
@@ -327,6 +336,7 @@ function toggleBig(){
   const panel=$('bigPanel');
   if(!panel.hidden){panel.hidden=true;return}
   panel.hidden=false;
+  fitPanels();scheduleFitSoon();
   $('bigList').innerHTML='<div class="bigempty">正在读取按钮…</div>';
   send({t:'buttons'});
 }
@@ -387,6 +397,7 @@ function renderBig(items){
     seen.add(t);clean.push({...it,text:t});
   }
   $('bigCount').textContent=clean.length?clean.length+' 个':'';
+  scheduleFit();
   if(!clean.length){$('bigList').innerHTML='<div class="bigempty">当前画面没有可点击的按钮。<br>如果刚换过画面，点右上角返回重开一次。</div>';return}
   $('bigList').innerHTML=clean.map((it,i)=>`<button class="bigbtn" data-bi="${i}">${it.text}</button>`).join('');
   $('bigList').querySelectorAll('[data-bi]').forEach(b=>{
@@ -411,6 +422,7 @@ function renderConfig(items){
     return `<div class="cfgitem"><span class="cfgname">${cfgLabel(it)}</span><button class="cfgval" data-cfg="${it.k}" data-kind="${it.kind}" aria-label="${it.text}">${it.v||''}</button></div>`
   }).join('');
   $('cfgList').querySelectorAll('[data-cfg]').forEach(el=>el.onclick=()=>editConfig(el.dataset.cfg,el.dataset.kind,el));
+  scheduleFit();
 }
 function editConfig(key,kind,el){
   if(kind==='bool'){
@@ -428,7 +440,7 @@ function vibrate(){if(setting.haptic)native('haptic')}
 function message(s,top){const t=$('toast');t.textContent=s;t.classList.toggle('top',!!top);t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.remove('on');t.classList.remove('top')},2800)}
 function send(v){if(ws?.readyState===1){ws.send(JSON.stringify(v));return true}return false}
 function settingsSave(){native('settings',setting)}
-function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;layoutImage();requestResize();applyCompact();}
+function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;layoutImage();requestResize();applyCompact();scheduleFitSoon();}
 function applyCompact(){document.body.classList.toggle('compact',!!setting.compact);$('compact').setAttribute('aria-checked',String(!!setting.compact));$('collapse').setAttribute('aria-label',setting.compact?'展开侧栏':'收起侧栏')}
 window.Era={title:v=>{$('title').textContent=v;document.title=v+' · era for Android'},settings:v=>{setting={...setting,...v};applySettings()},error:message};
 function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});requestResize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':superSample=m.ss||1;engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items);padLabel(m.items);break;case 'log':renderLog(m.lines);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
@@ -436,7 +448,7 @@ async function frame(buffer){const d=new DataView(buffer);if(d.byteLength<16||d.
 function scrollState(s,max){scrollPos=s;scrollMax=max;$('latest').hidden=s>=max;}
 function setState(v){state=v;ready=!['loading','busy','void','none','error'].includes(v);if(v!=='busy')inFlight=false;const labels={loading:'加载中',busy:'运行中',integer:'数字输入',string:'文字输入',any:'等待输入',enter:'继续',mouse:'选择选项',void:'等待中',none:'就绪',error:'游戏错误',nomouse:'数字输入'};$('status').textContent=singleInput?'单键输入':labels[v]||'就绪';if(!$('kbFloat').hidden)$('kbState').textContent=$('status').textContent;$('status').classList.toggle('bad',v==='error');clearTimeout(busyTimer);if(v==='busy')busyTimer=setTimeout(()=>$('processing').classList.add('on'),400);else $('processing').classList.remove('on');text.inputMode=v==='string'||manualKeyboard?'text':'none';text.placeholder=v==='string'?'输入文字':v==='enter'?'点击继续':'输入数字';$('sendLabel').textContent=v==='enter'?'继续':'确认';updateInput();}
 function updateInput(){$('send').disabled=!ready||inFlight||ws?.readyState!==1;}
-text.addEventListener('focus',()=>$('app').classList.add('keyboard'));text.addEventListener('blur',()=>$('app').classList.remove('keyboard'));
+text.addEventListener('focus',()=>{$('app').classList.add('keyboard');scheduleFitSoon()});text.addEventListener('blur',()=>{$('app').classList.remove('keyboard');scheduleFitSoon()});
 // Keep the soft keyboard stable until a button click is complete. Moving focus
 // on pointer-down can resize Android's WebView before pointer-up, losing the tap.
 document.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{if(document.activeElement===text)e.preventDefault()}));
@@ -496,5 +508,31 @@ if(pinch===null&&pointers.size===1){const [id,p]=[...pointers.entries()][0];gest
 if(!gesture||gesture.id!==e.pointerId)return;if(!gesture.moved&&ready&&!inFlight){const rect=screen.getBoundingClientRect(),x=Math.round((e.clientX-rect.left)*engineW/rect.width),y=Math.round((e.clientY-rect.top)*engineH/rect.height);if(x>=0&&y>=0&&x<engineW&&y<engineH){inFlight=true;updateInput();send({t:'click',x,y,right:performance.now()-gesture.time>600,id:Date.now()%1000000})}}gesture=null});wrap.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
 if(pinch===null&&pointers.size===1){const [id,p]=[...pointers.entries()][0];gesture={id,x:p.x,y:p.y,lastX:p.x,lastY:p.y,moved:true,time:performance.now()}}
 else gesture=null});wrap.addEventListener('contextmenu',e=>e.preventDefault());wrap.addEventListener('wheel',e=>{e.preventDefault();queueScroll(Math.sign(-e.deltaY)*3)},{passive:false});
+// ===== 悬浮面板自适应缩放 =====
+// 横屏可用高度小、软键盘弹出等场景下，把悬浮面板整体等比缩到屏内，
+// 让标题和关闭键始终可见可点；空间足够时不做任何缩放。
+const FIT_PANELS=['kbFloat','setFloat','padPanel','logPanel','bigPanel'];
+let fitRaf=0,fitTimer=0;
+function fitPanels(){
+  const vv=window.visualViewport,app=$('app');
+  const vw=Math.max(0,Math.round((vv&&vv.width)||window.innerWidth));
+  const vh=Math.max(0,Math.round((vv&&vv.height)||window.innerHeight));
+  const availW=vw-28,availH=vh-28,left=app.classList.contains('left');
+  if(availW<=0||availH<=0)return;
+  for(const id of FIT_PANELS){
+    const el=$(id);
+    if(!el||el.hidden)continue;
+    const w=el.offsetWidth,h=el.offsetHeight;
+    if(!w||!h)continue;
+    const s=Math.max(.05,Math.min(1,availW/w,availH/h));
+    el.style.transformOrigin=(left?'left':'right')+' bottom';
+    el.style.transform=s<.999?'scale('+s.toFixed(4)+')':'';
+  }
+}
+function scheduleFit(){if(fitRaf)return;fitRaf=requestAnimationFrame(()=>{fitRaf=0;fitPanels()})}
+function scheduleFitSoon(){scheduleFit();clearTimeout(fitTimer);fitTimer=setTimeout(()=>{fitTimer=0;fitPanels()},200)}
+window.addEventListener('resize',scheduleFitSoon);
+window.addEventListener('orientationchange',scheduleFitSoon);
+window.visualViewport?.addEventListener('resize',scheduleFitSoon);
 if(!sessionStorage.getItem('hint')){setTimeout(()=>$('hint').classList.add('on'),900);setTimeout(()=>$('hint').classList.remove('on'),4300);sessionStorage.setItem('hint','1')}connect();
 </script></body></html>
