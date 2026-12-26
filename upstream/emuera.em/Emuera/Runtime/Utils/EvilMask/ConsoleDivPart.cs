@@ -224,6 +224,54 @@ class ConsoleDivPart : AConsoleDisplayNode
 	public DivDisplayMode Display { get; private set; }
 	public bool IsRelative => Display == DivDisplayMode.Relative;
 	public ConsoleDisplayLine[] Children { get { return children; } }
+	/// <summary>
+	/// div の配置を返す。DrawTo / TestChildHitbox と同じ原点の取り方。
+	/// lineY はこの div を持つ行の画面座標 (上端)。
+	/// clipRect は中身が描画・当たり判定される領域 (枠の内側)、
+	/// contentTop は 1 行目の上端 Y。
+	/// </summary>
+	public void GetLayout(int lineY, int clientHeight, out Rectangle hitRect, out Rectangle clipRect, out int contentTop)
+	{
+		int boxLeft = IsRelative ? PointX + xOffset : xOffset;
+		int boxTop;
+		if (IsRelative)
+			boxTop = lineY + PointY;
+		else
+		{
+			boxTop = Display switch
+			{
+				DivDisplayMode.AbsoluteLeftTop => PointY,
+				DivDisplayMode.AbsoluteLeftBottom => clientHeight + PointY,
+				_ => clientHeight - PointY - Height,
+			};
+		}
+
+		var drawRect = new Rectangle(boxLeft, boxTop, width + 2, Height);
+		if (margin != null)
+			drawRect = new Rectangle(drawRect.X + margin[Direction.Left], drawRect.Y + margin[Direction.Top],
+				drawRect.Width - margin[Direction.Left] - margin[Direction.Right],
+				drawRect.Height - margin[Direction.Top] - margin[Direction.Bottom]);
+		var boxRect = drawRect;
+		if (border != null && !contentBox)
+			drawRect = new Rectangle(drawRect.X + border[Direction.Left], drawRect.Y + border[Direction.Top],
+				drawRect.Width - border[Direction.Left] - border[Direction.Right],
+				drawRect.Height - border[Direction.Top] - border[Direction.Bottom]);
+		if (padding != null)
+			drawRect = new Rectangle(drawRect.X + padding[Direction.Left], drawRect.Y + padding[Direction.Top],
+				drawRect.Width - padding[Direction.Left] - padding[Direction.Right],
+				drawRect.Height - padding[Direction.Top] - padding[Direction.Bottom]);
+
+		// TestChildHitbox は枠の外側で判定し、DrawTo は枠の内側でクリップする。
+		// 押せる範囲と見える範囲の両方を満たすところだけを返す。
+		hitRect = new Rectangle(boxLeft, boxTop, width, Height);
+		if (autoSized)
+			hitRect = Rectangle.Union(hitRect, new Rectangle(boxLeft + divXOffset, boxTop + yOffset, contentWidth, contentHeight));
+		if (contentBox)
+			drawRect = Rectangle.Union(drawRect, boxRect);
+		hitRect = Rectangle.Intersect(hitRect, drawRect);
+		clipRect = drawRect;
+		contentTop = boxTop + yOffset;
+	}
 
 	public override bool CanDivide => false;
 	public ConsoleButtonString TestChildHitbox(int pointX, int pointY, int relPointY)

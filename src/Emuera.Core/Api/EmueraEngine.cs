@@ -9,6 +9,7 @@ using MinorShift.Emuera.Runtime.Config;
 using MinorShift.Emuera.Runtime.Config.JSON;
 using MinorShift.Emuera.Runtime.Utils.EvilMask;
 using MinorShift.Emuera.Runtime.Utils;
+using MinorShift.Emuera.UI.Game;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -608,10 +609,145 @@ namespace MinorShift.Emuera.Api
 		public object[] GetSelectableChoices()
 		{
 			if (console == null) return [];
-			return console.DisplayLineList.SelectMany(l => l.Buttons)
-				.Where(b => b.IsButton && b.Generation == console.LastButtonGeneration)
-				.Select(b => (object)new { text = b.ToString(), value = b.IsInteger ? b.Input.ToString(System.Globalization.CultureInfo.InvariantCulture) : b.Inputs }).ToArray();
+			long gen = console.LastButtonGeneration;
+			var result = new List<object>();
+			foreach (var (b, _) in CollectButtons(gen, visibleOnly: false))
+				result.Add(new { text = b.ToString(), value = b.IsInteger ? b.Input.ToString(System.Globalization.CultureInfo.InvariantCulture) : b.Inputs });
+			return result.ToArray();
 		}
+
+		/// <summary>
+		/// ボタンを (ボタン, 画面上の矩形) で列挙する。
+		///
+		/// 上流の TestChildHitbox と同じく div の子行も辿る。座標は描画バッファと
+		/// 同じ左上原点。visibleOnly のときは、画面内かつ親 div の
+		/// クリップ/当たり判定の内側にあるボタンだけを返す (矩形も見える範囲に収める)。
+		/// visibleOnly が false のときは上流の BINPUT/BINPUTS の検索と同じく
+		/// 全表示行を辿り、画面外のボタンも含める (数字入力で選ぶ対象の一覧)。
+		/// </summary>
+		List<(ConsoleButtonString Button, Rectangle Rect)> CollectButtons(long gen, bool visibleOnly)
+		{
+			var result = new List<(ConsoleButtonString, Rectangle)>();
+			var lines = console?.DisplayLineList;
+			if (lines == null) return result;
+			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
+			int clientH = ClientSize.Height;
+			int scrollBottom = ScrollState.Value - 1;
+			if (scrollBottom < 0) scrollBottom = lines.Count - 1;
+			if (scrollBottom > lines.Count - 1) scrollBottom = lines.Count - 1;
+
+			var seen = new HashSet<ConsoleButtonString>();
+			int top = 0;
+			int bottom = lines.Count - 1;
+			if (visibleOnly)
+			{
+				top = Math.Max(0, scrollBottom - (clientH / lineH + 1));
+				bottom = scrollBottom;
+			}
+			Rectangle? clip = visibleOnly ? new Rectangle(0, 0, ClientSize.Width, clientH) : null;
+			for (int i = top; i <= bottom && i < lines.Count; i++)
+			{
+				int y = clientH - lineH - (scrollBottom - i) * lineH;
+				AddButtonsFromLine(lines[i], y, gen, result, seen, lineH, clientH, clip, visibleOnly);
+			}
+
+			if (!visibleOnly)
+				return result;
+
+			// 行の外へはみ出した div は上流の EscapedParts に載る。ここを辿らないと
+			// 長い一覧 (メンバー編成など) で画面内にあるのに一覧に出ない。
+			int correction = console!.GetLineNo > Config.MaxLog ? console.GetLineNo - Config.MaxLog : 0;
+			foreach (var part in console.EscapedParts?.Values.SelectMany(v => v) ?? [])
+			{
+				if (part is not ConsoleDivPart div) continue;
+				var parentLine = div.Parent?.ParentLine;
+				if (parentLine == null) continue;
+				int lineY = clientH - lineH + (parentLine.LineNo - correction - scrollBottom) * lineH;
+				AddButtonsFromDiv(div, lineY, gen, result, seen, lineH, clientH, clip, visibleOnly);
+			}
+			return result;
+		}
+
+		/// <summary>1 行とその中の div を再帰的に辿って、現在の世代のボタンを集める。</summary>
+		static void AddButtonsFromLine(ConsoleDisplayLine line, int lineY, long gen,
+			List<(ConsoleButtonString Button, Rectangle Rect)> result,
+			HashSet<ConsoleButtonString> seen, int lineH, int clientH, Rectangle? clip, bool visibleOnly)
+		{
+			if (line == null) return;
+			foreach (var b in line.Buttons)
+			{
+				if (b == null) continue;
+				bool isButton = b.IsButton && b.Generation == gen;
+				Rectangle? rect = null;
+				if (isButton)
+				{
+					rect = ButtonRectOf(b, lineY, lineH);
+					// <button><div>…</div></button> の中身は、子ボタンでない部分が親ボタンの
+					// 当たり判定になる (上流 TestChildHitbox の最後)。div の箱も矩形に含める
+					if (b.StrArray != null)
+						foreach (var part in b.StrArray)
+							if (part is ConsoleDivPart div)
+							{
+								div.GetLayout(lineY, clientH, out var hitRect, out var divClip, out _);
+								var bound = Rectangle.Intersect(hitRect, divClip);
+								rect = rect is Rectangle r ? Rectangle.Union(r, bound) : bound;
+							}
+				}
+				if (visibleOnly)
+				{
+					rect = rect is Rectangle rr ? Rectangle.Intersect(rr, clip ?? Rectangle.Empty) : null;
+					if (isButton && rect is Rectangle visible && visible.Width > 0 && visible.Height > 0 && seen.Add(b))
+						result.Add((b, visible));
+				}
+				else if (isButton && seen.Add(b))
+					result.Add((b, rect ?? Rectangle.Empty));
+				if (b.StrArray == null) continue;
+				foreach (var part in b.StrArray)
+					if (part is ConsoleDivPart div)
+						AddButtonsFromDiv(div, lineY, gen, result, seen, lineH, clientH, clip, visibleOnly);
+			}
+		}
+
+		/// <summary>ボタン自身の縦範囲。文字は行頭から FontSize まで、画像などは部品の上下に従う。</summary>
+		static Rectangle? ButtonRectOf(ConsoleButtonString b, int lineY, int lineH)
+		{
+			if (b.Width <= 0) return null;
+			if (b.StrArray == null || b.StrArray.Length == 0)
+				return new Rectangle(b.PointX, lineY, b.Width, lineH);
+			int top = int.MaxValue, bottom = int.MinValue;
+			foreach (var part in b.StrArray)
+			{
+				if (part == null || part is ConsoleDivPart) continue;
+				top = Math.Min(top, part.Top);
+				bottom = Math.Max(bottom, part.Bottom);
+			}
+			if (top == int.MaxValue) return null;
+			bottom = Math.Max(top + 1, bottom);
+			return new Rectangle(b.PointX, lineY + top, b.Width, bottom - top);
+		}
+
+		/// <summary>div の子行を辿る。子行の Y は DrawTo と同じく contentTop から行高ずつ。</summary>
+		static void AddButtonsFromDiv(ConsoleDivPart div, int lineY, long gen,
+			List<(ConsoleButtonString Button, Rectangle Rect)> result,
+			HashSet<ConsoleButtonString> seen, int lineH, int clientH, Rectangle? clip, bool visibleOnly)
+		{
+			div.GetLayout(lineY, clientH, out var hitRect, out var divClip, out int contentTop);
+			Rectangle? childClip = clip;
+			if (visibleOnly)
+			{
+				var bound = Rectangle.Intersect(hitRect, divClip);
+				if (clip is Rectangle outer) bound = Rectangle.Intersect(bound, outer);
+				if (bound.IsEmpty) return;
+				childClip = bound;
+			}
+			int y = contentTop;
+			foreach (var child in div.Children)
+			{
+				AddButtonsFromLine(child, y, gen, result, seen, lineH, clientH, childClip, visibleOnly);
+				y += lineH;
+			}
+		}
+
 		/// <summary>
 		/// 画面に出ているボタンを、押せる位置ごと集めて返す。
 		/// 画面側はこれを使って「大きなボタン一覧」を別に描ける
@@ -620,53 +756,15 @@ namespace MinorShift.Emuera.Api
 		/// </summary>
 		public ButtonRect[] GetVisibleButtons()
 		{
-			var lines = console?.DisplayLineList;
-			if (lines == null) return [];
-
-			long gen = console!.LastButtonGeneration;
-			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
-			int clientH = ClientSize.Height;
-			// 上流の OnPaint と同じ式で行の Y を出す:
-			//   pointY = 高さ - LineHeight - (bottomLine - lineNo) * LineHeight
-			// ここを (i - top) * lineH にすると上下が反転し、
-			// 出した座標を押しても別の行に当たって「数値を入力」扱いになる。
-			int bottom = ScrollState.Value - 1;
-			if (bottom < 0) bottom = lines.Count - 1;
-			if (bottom > lines.Count - 1) bottom = lines.Count - 1;
-			int visibleRows = clientH / lineH + 1;
-			int top = bottom - visibleRows;
-			if (top < 0) top = 0;
-
+			if (console?.DisplayLineList == null) return [];
+			long gen = console.LastButtonGeneration;
 			var list = new List<ButtonRect>();
-			for (int i = top; i <= bottom && i < lines.Count; i++)
-			{
-				int y = clientH - lineH - (bottom - i) * lineH;
-				foreach (var b in lines[i].Buttons)
-				{
-					if (!b.IsButton || b.Generation != gen || b.Width <= 0) continue;
-					int bt = y, bb = y + lineH;
-					try
-					{
-						if (b.StrArray != null)
-						{
-							int mn = int.MaxValue, mx = int.MinValue;
-							foreach (var part in b.StrArray)
-							{
-								if (part == null) continue;
-								if (part.Top < mn) mn = part.Top;
-								if (part.Bottom > mx) mx = part.Bottom;
-							}
-							if (mn != int.MaxValue && mx != int.MinValue) { bt = y + mn; bb = y + mx; }
-						}
-					}
-					catch { }
-					list.Add(new ButtonRect(
-						b.ToString() ?? string.Empty,
-						b.PointX, y, b.Width, lineH,
-						b.IsInteger ? b.Input : null,
-						b.IsInteger ? null : b.Inputs));
-				}
-			}
+			foreach (var (b, rect) in CollectButtons(gen, visibleOnly: true))
+				list.Add(new ButtonRect(
+					b.ToString() ?? string.Empty,
+					rect.X, rect.Y, rect.Width, rect.Height,
+					b.IsInteger ? b.Input : null,
+					b.IsInteger ? null : b.Inputs));
 			return list.ToArray();
 		}
 
@@ -680,30 +778,22 @@ namespace MinorShift.Emuera.Api
 		public bool ClickButtonByText(params string[] keywords)
 		{
 			if (console == null || keywords == null || keywords.Length == 0) return false;
-			var lines = console.DisplayLineList;
 			long gen = console.LastButtonGeneration;
 			int lineH = Config.LineHeight > 0 ? Config.LineHeight : 24;
-
-			for (int i = lines.Count - 1; i >= 0; i--)
+			var buttons = CollectButtons(gen, visibleOnly: true);
+			// 上流と同じく後ろ (画面の下) から探す
+			for (int i = buttons.Count - 1; i >= 0; i--)
 			{
-				foreach (var b in lines[i].Buttons)
+				var (b, rect) = buttons[i];
+				string text = (b.ToString() ?? string.Empty).Trim();
+				if (text.Length == 0) continue;
+				foreach (var k in keywords)
 				{
-					if (!b.IsButton || b.Generation != gen || b.Width <= 0) continue;
-					string text = (b.ToString() ?? string.Empty).Trim();
-					if (text.Length == 0) continue;
-					foreach (var k in keywords)
+					if (string.IsNullOrEmpty(k)) continue;
+					if (text.Contains(k, StringComparison.Ordinal))
 					{
-						if (string.IsNullOrEmpty(k)) continue;
-						if (text.Contains(k, StringComparison.Ordinal))
-						{
-							// 中心をクリックする。行の高さから縦位置を求める
-							int bottomLine = ScrollState.Value - 1;
-							if (bottomLine < 0) bottomLine = lines.Count - 1;
-							// 上流 OnPaint と同じ式 (下から積む)
-							int y = ClientSize.Height - lineH - (bottomLine - i) * lineH + lineH / 2;
-							var r = Click(b.PointX + b.Width / 2, y, false);
-							return r != EmueraTapResult.NoTarget;
-						}
+						var r = Click(rect.X + rect.Width / 2, rect.Y + rect.Height / 2, false);
+						return r != EmueraTapResult.NoTarget;
 					}
 				}
 			}
@@ -766,23 +856,10 @@ namespace MinorShift.Emuera.Api
 
 		public int SelectableButtonCount()
 		{
-			var lines = console?.DisplayLineList;
-			if (lines == null)
+			if (console?.DisplayLineList == null)
 				return 0;
-
 			long generation = console.LastButtonGeneration;
-			int count = 0;
-			for (int i = lines.Count - 1; i >= 0; i--)
-			{
-				foreach (var button in lines[i].Buttons)
-				{
-					if (button.Generation == generation)
-						count++;
-					else if (button.Generation != 0)
-						return count;   // 後ろから回しているので、世代が変わったらもう無い
-				}
-			}
-			return count;
+			return CollectButtons(generation, visibleOnly: false).Count;
 		}
 
 		/// <summary>

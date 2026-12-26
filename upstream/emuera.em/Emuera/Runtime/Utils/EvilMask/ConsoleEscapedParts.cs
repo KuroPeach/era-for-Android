@@ -11,6 +11,11 @@ internal sealed class ConsoleEscapedParts
 	const int ROW_LINE = 0, ROW_DEPTH = 1, ROW_TOP = 2, ROW_BOTTOM = 3, ROW_ID = 4, ROW_DIVTYPE = 5;
 	static readonly DataTable dt = new(); // divの情報を保存する場所
 	static readonly Dictionary<long, AConsoleDisplayNode> parts = []; //　実際にdivデータを保存する場所
+	/// <summary>
+	/// parts のキーを与える連番。TimePoint は分解能が足りず、
+	/// 同じ PRINT で複数の div を登録すると同じ値になって後勝ちで消える。
+	/// </summary>
+	static long nextId;
 
 	/// <summary>
 	/// dt と parts を触る間の排他。
@@ -66,7 +71,7 @@ internal sealed class ConsoleEscapedParts
 	{
 		lock (sync)
 		{
-			var id = Utils.TimePoint();
+			var id = ++nextId;
 			var row = dt.NewRow();
 			row[ROW_LINE] = line;
 			row[ROW_DEPTH] = depth;
@@ -78,8 +83,6 @@ internal sealed class ConsoleEscapedParts
 			else
 				row[ROW_DIVTYPE] = 0;
 			dt.Rows.Add(row);
-			// id は TimePoint なので、同じ刻みで 2 回呼ばれると衝突する。
-			// Add が投げると行だけ残って parts に無い状態になるので、上書きで揃える
 			parts[id] = part;
 			Changed = true;
 		}
