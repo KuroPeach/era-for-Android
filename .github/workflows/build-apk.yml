@@ -144,6 +144,10 @@ jobs:
           body: |
             直读 `/sdcard` 外部游戏目录的改版 era for Android 启动器（纯 arm64-v8a，固定签名，可直接覆盖安装 1.2.19 及以后的版本）。
             用法见仓库主页 [README](https://github.com/KuroPeach/era-for-Android#readme) 的「使用说明」章节。
+
+            ## 本版改动（v1.2.${{ github.run_number }}）
+
+            见提交记录：https://github.com/KuroPeach/era-for-Android/commits/main
           files: out/*.apk
           fail_on_unmatched_files: true
         env:
