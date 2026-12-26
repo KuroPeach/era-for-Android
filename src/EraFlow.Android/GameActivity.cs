@@ -30,7 +30,7 @@ public sealed class GameActivity:Activity
    if(!inPrivate&&!inExternal)throw new IOException("游戏路径无效。");
    Platform.Fonts(this);MinorShift.Emuera.Runtime.Utils.PluginSystem.BuiltinPlugins.BrowserLauncher=_=>{};
    // 资源 CSV 扫描缓存放在应用私有 cache 目录，不写游戏目录。
-   if(CacheDir!=null)Environment.SetEnvironmentVariable("ANDEMUERA_CACHE_DIR",CacheDir.AbsolutePath);
+   if(CacheDir!=null)System.Environment.SetEnvironmentVariable("ANDEMUERA_CACHE_DIR",CacheDir.AbsolutePath);
    host=new EmueraWebHost(path,1000,420){Log=s=>Android.Util.Log.Info("EraFlowEngine",s)};await host.StartAsync();if(!exiting)web.LoadUrl(host.Url);
   }catch(Exception e){Android.Util.Log.Error("EraFlowEngine",e.ToString());Platform.Send(this,web,"error","游戏未能启动："+e.Message);}
  }
