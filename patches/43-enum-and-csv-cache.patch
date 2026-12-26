@@ -1,0 +1,114 @@
+diff --git a/upstream/emuera.em/Emuera/Runtime/Script/Data/IdentifierDictionary.cs b/upstream/emuera.em/Emuera/Runtime/Script/Data/IdentifierDictionary.cs
+index 98555cf..247b5d6 100644
+--- a/upstream/emuera.em/Emuera/Runtime/Script/Data/IdentifierDictionary.cs
++++ b/upstream/emuera.em/Emuera/Runtime/Script/Data/IdentifierDictionary.cs
+@@ -30,8 +30,12 @@ internal partial class IdentifierDictionary
+ 				//'_'はOK
+ 			});
+ 	#region EM_私家版_辞書獲得
+-	public string[] VarKeys => varTokenDic.Keys.ToArray();
+-	public string[] MacroKeys => macroDic.Values.Select(v=>v.Keyword).ToArray();
++	// EraFlow: ENUMVAR* / ENUMMACRO* は呼ばれるたびに全名前の配列を作っていた。
++	// 辞書が増えるのは AddUseDefinedVariable / AddMacro だけなので、そこで無効化する。
++	string[] varKeysCache;
++	string[] macroKeysCache;
++	public string[] VarKeys => varKeysCache ??= varTokenDic.Keys.ToArray();
++	public string[] MacroKeys => macroKeysCache ??= macroDic.Values.Select(v => v.Keyword).ToArray();
+ 	#endregion
+ 	private enum DefinedNameType
+ 	{
+@@ -430,6 +434,7 @@ internal partial class IdentifierDictionary
+ 
+ 	internal void AddUseDefinedVariable(VariableToken var)
+ 	{
++		varKeysCache = null;
+ 		varTokenDic.Add(var.Name, var);
+ 		if (var.IsCharacterData)
+ 		{
+@@ -439,6 +444,7 @@ internal partial class IdentifierDictionary
+ 	}
+ 	internal void AddMacro(DefineMacro mac)
+ 	{
++		macroKeysCache = null;
+ 		nameDic.Add(mac.Keyword, DefinedNameType.UserMacro);
+ 		int key;
+ 		if (Config.IgnoreCase)
+diff --git a/upstream/emuera.em/Emuera/Runtime/Script/Data/LabelDictionary.cs b/upstream/emuera.em/Emuera/Runtime/Script/Data/LabelDictionary.cs
+index fb52512..e99f73d 100644
+--- a/upstream/emuera.em/Emuera/Runtime/Script/Data/LabelDictionary.cs
++++ b/upstream/emuera.em/Emuera/Runtime/Script/Data/LabelDictionary.cs
+@@ -12,7 +12,11 @@ namespace MinorShift.Emuera.Runtime.Script.Data;
+ internal sealed class LabelDictionary
+ {
+ 	#region EM_私家版_辞書獲得
+-	public string[] NoneventKeys => noneventLabelDic.Keys.ToArray();
++	// EraFlow: ENUMFUNC* は呼ばれるたびに全関数名の配列を作っていた。
++	// noneventLabelDic は SortLabels / RemoveAll でしか作り直さないので、
++	// 同じ内容の配列を使い回す。別の配列になった時点で自動的に作り直される。
++	string[] noneventKeysCache;
++	public string[] NoneventKeys => noneventKeysCache ??= noneventLabelDic.Keys.ToArray();
+ 	#endregion
+ 	public LabelDictionary()
+ 	{
+@@ -57,6 +61,7 @@ internal sealed class LabelDictionary
+ 
+ 	public void SortLabels()
+ 	{
++		noneventKeysCache = null;
+ 		foreach (KeyValuePair<string, List<FunctionLabelLine>[]> pair in eventLabelDic)
+ 			foreach (List<FunctionLabelLine> list in pair.Value)
+ 				list.Clear();
+@@ -123,6 +128,7 @@ internal sealed class LabelDictionary
+ 
+ 	public void RemoveAll()
+ 	{
++		noneventKeysCache = null;
+ 		Initialized = false;
+ 		count = 0;
+ 		foreach ((_, var array) in eventLabelDic)
+diff --git a/upstream/emuera.em/Emuera/Runtime/Script/Statements/Function/Creator.Method.cs b/upstream/emuera.em/Emuera/Runtime/Script/Statements/Function/Creator.Method.cs
+index 422decb..c60878e 100644
+--- a/upstream/emuera.em/Emuera/Runtime/Script/Statements/Function/Creator.Method.cs
++++ b/upstream/emuera.em/Emuera/Runtime/Script/Statements/Function/Creator.Method.cs
+@@ -251,18 +251,19 @@ internal static partial class FunctionMethodCreator
+ 			string[] files;
+ 			try
+ 			{
+-				files = Directory.EnumerateFiles(dir, pattern, option).ToArray();
+-				//andEmuera: ext4 の readdir 順は不定。NTFS は名前順に返すため、
+-				//「n 番目の差分」を添字で拾う ERB が Windows と同じ結果になるよう揃える
+-				Array.Sort(files, StringComparer.OrdinalIgnoreCase);
++				// EraFlow: 同じ条件の ENUMFILES は読込直後に何百回も呼ばれる。
++				// ディレクトリの mtime が変わっていなければ前回の結果を使い回す。
++				// 返す配列はキャッシュと共有せず、下の相対パス変換で書き換えない。
++				var cached = MinorShift.Emuera.Compat.EnumFilesCache.GetFiles(dir, pattern, option.RecurseSubdirectories);
++				files = new string[cached.Length];
+ 				// andEmuera: 列挙結果は必ずゲームフォルダ配下なので、
+ 				// Path.GetRelativePath (正規化を通す) まで持ち出さずに切り落とせる。
+ 				// 念のため前提が崩れたときだけ従来の経路へ落とす
+ 				for (int i = 0; i < files.Length; i++)
+ 				{
+-					files[i] = files[i].StartsWith(Program.ExeDir, StringComparison.Ordinal)
+-						? files[i][Program.ExeDir.Length..]
+-						: Path.GetRelativePath(Program.ExeDir, files[i]);
++					files[i] = cached[i].StartsWith(Program.ExeDir, StringComparison.Ordinal)
++						? cached[i][Program.ExeDir.Length..]
++						: Path.GetRelativePath(Program.ExeDir, cached[i]);
+ 				}
+ 
+ 			}
+diff --git a/upstream/emuera.em/Emuera/UI/Game/Image/AppContents.cs b/upstream/emuera.em/Emuera/UI/Game/Image/AppContents.cs
+index 6e2a2f2..bb2fbc9 100644
+--- a/upstream/emuera.em/Emuera/UI/Game/Image/AppContents.cs
++++ b/upstream/emuera.em/Emuera/UI/Game/Image/AppContents.cs
+@@ -105,7 +105,9 @@ static class AppContents
+ 		{
+ 			//resourcesフォルダ内の全てのcsvファイルを探索する
+ 			//andEmuera: Android では検索パターンの大文字小文字が区別されるため非依存で列挙する
+-			var csvFiles = Directory.EnumerateFiles(Program.ContentDir, "*.csv", Runtime.Config.Config.CaseInsensitiveAllDirectories);
++			//EraFlow: /sdcard では resources の再帰列挙が 30 秒以上かかるため、
++			//ディレクトリ mtime を検証する永続キャッシュを使う
++			var csvFiles = MinorShift.Emuera.Compat.ResourceCsvCache.GetCsvFiles(Program.ContentDir);
+ 			// andEmuera: 元はこの初期化を csvFiles の foreach の中に置いていた。
+ 			// 中身はループ変数を使わないので毎回同じことをしており、reload=false のときは
+ 			// 完全な空ループになる。EnumerateFiles は遅延列挙なので、その foreach と

@@ -30,8 +30,12 @@ internal partial class IdentifierDictionary
 				//'_'はOK
 			});
 	#region EM_私家版_辞書獲得
-	public string[] VarKeys => varTokenDic.Keys.ToArray();
-	public string[] MacroKeys => macroDic.Values.Select(v=>v.Keyword).ToArray();
+	// EraFlow: ENUMVAR* / ENUMMACRO* は呼ばれるたびに全名前の配列を作っていた。
+	// 辞書が増えるのは AddUseDefinedVariable / AddMacro だけなので、そこで無効化する。
+	string[] varKeysCache;
+	string[] macroKeysCache;
+	public string[] VarKeys => varKeysCache ??= varTokenDic.Keys.ToArray();
+	public string[] MacroKeys => macroKeysCache ??= macroDic.Values.Select(v => v.Keyword).ToArray();
 	#endregion
 	private enum DefinedNameType
 	{
@@ -430,6 +434,7 @@ internal partial class IdentifierDictionary
 
 	internal void AddUseDefinedVariable(VariableToken var)
 	{
+		varKeysCache = null;
 		varTokenDic.Add(var.Name, var);
 		if (var.IsCharacterData)
 		{
@@ -439,6 +444,7 @@ internal partial class IdentifierDictionary
 	}
 	internal void AddMacro(DefineMacro mac)
 	{
+		macroKeysCache = null;
 		nameDic.Add(mac.Keyword, DefinedNameType.UserMacro);
 		int key;
 		if (Config.IgnoreCase)

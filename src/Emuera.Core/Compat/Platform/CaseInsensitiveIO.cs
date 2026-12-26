@@ -13,23 +13,112 @@ namespace MinorShift.Emuera.Compat;
 
 public static class CasePath
 {
-    static readonly ConcurrentDictionary<string,string> cache=new(StringComparer.OrdinalIgnoreCase);
+    sealed class Snapshot
+    {
+        public long Mtime;
+        public Dictionary<string, string> Entries;
+    }
+    // ディレクトリごとの一覧キャッシュ。起動時にゲームフォルダ全体を走査すると
+    // Android の FUSE 越しでは数万エントリで数十秒かかるため、
+    // 実際に Resolve で必要になったディレクトリだけを読む。
+    static readonly ConcurrentDictionary<string, Snapshot> snapshots = new(StringComparer.OrdinalIgnoreCase);
+    static readonly EnumerationOptions topOptions = new()
+    {
+        RecurseSubdirectories = false,
+        AttributesToSkip = 0,
+        IgnoreInaccessible = true,
+        ReturnSpecialDirectories = false,
+    };
+
     public static void Index(string root)
     {
-        cache.Clear();if(Path.DirectorySeparatorChar!='/'||!D.Exists(root))return;
-        cache[Path.GetFullPath(root)]=Path.GetFullPath(root);
-        foreach(var path in D.EnumerateFileSystemEntries(root,"*",new EnumerationOptions{RecurseSubdirectories=true,IgnoreInaccessible=true}))cache[path]=path;
+        // 以前はここでゲームフォルダ全体を再帰列挙してキャッシュしていた。
+        // 一覧は Resolve がディレクトリの mtime を見て必要時に作り直す。
+        snapshots.Clear();
     }
+
     public static string Resolve(string path)
     {
-        if(string.IsNullOrEmpty(path)||Path.DirectorySeparatorChar!='/')return path;
-        path=Path.GetFullPath(path.Replace('\\','/'));
-        if(F.Exists(path)||D.Exists(path))return path;
-        if(cache.TryGetValue(path.TrimEnd('/'),out var found)&&(F.Exists(found)||D.Exists(found)))return found;
-        var parent=Path.GetDirectoryName(path);if(string.IsNullOrEmpty(parent)||parent==path)return path;
-        string resolved=Resolve(parent),name=Path.GetFileName(path);
-        if(D.Exists(resolved))foreach(var entry in D.EnumerateFileSystemEntries(resolved))if(Path.GetFileName(entry).Equals(name,StringComparison.OrdinalIgnoreCase)){cache[path]=entry;return entry;}
-        return Path.Combine(resolved,name);
+        if (string.IsNullOrEmpty(path) || Path.DirectorySeparatorChar != '/')
+            return path;
+        path = Path.GetFullPath(path.Replace('\\', '/'));
+        if (F.Exists(path) || D.Exists(path))
+            return path;
+        return ResolveSlow(path);
+    }
+
+    static string ResolveSlow(string path)
+    {
+        string root = Path.GetPathRoot(path);
+        if (string.IsNullOrEmpty(root))
+            return path;
+        string current = root;
+        string[] parts = path[root.Length..].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string next = ResolveChild(current, parts[i]);
+            if (next == null)
+            {
+                var sb = new StringBuilder(current);
+                for (int j = i; j < parts.Length; j++)
+                {
+                    if (sb.Length == 0 || sb[^1] != '/')
+                        sb.Append('/');
+                    sb.Append(parts[j]);
+                }
+                return sb.ToString();
+            }
+            current = next;
+        }
+        return current;
+    }
+
+    static string ResolveChild(string dir, string name)
+    {
+        long mtime = GetMtime(dir);
+        if (mtime <= 0)
+            return null;
+        if (!snapshots.TryGetValue(dir, out var snap) || snap.Mtime != mtime)
+        {
+            snap = BuildSnapshot(dir);
+            if (snap == null)
+                return null;
+            snapshots[dir] = snap;
+        }
+        return snap.Entries.TryGetValue(name, out var found) ? found : null;
+    }
+
+    static long GetMtime(string dir)
+    {
+        try { return System.IO.Directory.GetLastWriteTimeUtc(dir).Ticks; }
+        catch { return 0; }
+    }
+
+    static Snapshot BuildSnapshot(string dir)
+    {
+        // 列挙中にディレクトリが変わったら作り直す (mtime 前後比較)
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            long before = GetMtime(dir);
+            if (before <= 0)
+                return null;
+            var entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (var entry in D.EnumerateFileSystemEntries(dir, "*", topOptions))
+                {
+                    string entryName = Path.GetFileName(entry);
+                    if (entryName.Length > 0)
+                        entries[entryName] = entry;
+                }
+            }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+            long after = GetMtime(dir);
+            if (after == before || after <= 0)
+                return new Snapshot { Mtime = before, Entries = entries };
+        }
+        return null;
     }
 }
 public static class CaseFile

@@ -251,18 +251,19 @@ internal static partial class FunctionMethodCreator
 			string[] files;
 			try
 			{
-				files = Directory.EnumerateFiles(dir, pattern, option).ToArray();
-				//andEmuera: ext4 の readdir 順は不定。NTFS は名前順に返すため、
-				//「n 番目の差分」を添字で拾う ERB が Windows と同じ結果になるよう揃える
-				Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+				// EraFlow: 同じ条件の ENUMFILES は読込直後に何百回も呼ばれる。
+				// ディレクトリの mtime が変わっていなければ前回の結果を使い回す。
+				// 返す配列はキャッシュと共有せず、下の相対パス変換で書き換えない。
+				var cached = MinorShift.Emuera.Compat.EnumFilesCache.GetFiles(dir, pattern, option.RecurseSubdirectories);
+				files = new string[cached.Length];
 				// andEmuera: 列挙結果は必ずゲームフォルダ配下なので、
 				// Path.GetRelativePath (正規化を通す) まで持ち出さずに切り落とせる。
 				// 念のため前提が崩れたときだけ従来の経路へ落とす
 				for (int i = 0; i < files.Length; i++)
 				{
-					files[i] = files[i].StartsWith(Program.ExeDir, StringComparison.Ordinal)
-						? files[i][Program.ExeDir.Length..]
-						: Path.GetRelativePath(Program.ExeDir, files[i]);
+					files[i] = cached[i].StartsWith(Program.ExeDir, StringComparison.Ordinal)
+						? cached[i][Program.ExeDir.Length..]
+						: Path.GetRelativePath(Program.ExeDir, cached[i]);
 				}
 
 			}

@@ -105,7 +105,9 @@ static class AppContents
 		{
 			//resourcesフォルダ内の全てのcsvファイルを探索する
 			//andEmuera: Android では検索パターンの大文字小文字が区別されるため非依存で列挙する
-			var csvFiles = Directory.EnumerateFiles(Program.ContentDir, "*.csv", Runtime.Config.Config.CaseInsensitiveAllDirectories);
+			//EraFlow: /sdcard では resources の再帰列挙が 30 秒以上かかるため、
+			//ディレクトリ mtime を検証する永続キャッシュを使う
+			var csvFiles = MinorShift.Emuera.Compat.ResourceCsvCache.GetCsvFiles(Program.ContentDir);
 			// andEmuera: 元はこの初期化を csvFiles の foreach の中に置いていた。
 			// 中身はループ変数を使わないので毎回同じことをしており、reload=false のときは
 			// 完全な空ループになる。EnumerateFiles は遅延列挙なので、その foreach と

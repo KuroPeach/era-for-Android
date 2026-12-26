@@ -12,7 +12,11 @@ namespace MinorShift.Emuera.Runtime.Script.Data;
 internal sealed class LabelDictionary
 {
 	#region EM_私家版_辞書獲得
-	public string[] NoneventKeys => noneventLabelDic.Keys.ToArray();
+	// EraFlow: ENUMFUNC* は呼ばれるたびに全関数名の配列を作っていた。
+	// noneventLabelDic は SortLabels / RemoveAll でしか作り直さないので、
+	// 同じ内容の配列を使い回す。別の配列になった時点で自動的に作り直される。
+	string[] noneventKeysCache;
+	public string[] NoneventKeys => noneventKeysCache ??= noneventLabelDic.Keys.ToArray();
 	#endregion
 	public LabelDictionary()
 	{
@@ -57,6 +61,7 @@ internal sealed class LabelDictionary
 
 	public void SortLabels()
 	{
+		noneventKeysCache = null;
 		foreach (KeyValuePair<string, List<FunctionLabelLine>[]> pair in eventLabelDic)
 			foreach (List<FunctionLabelLine> list in pair.Value)
 				list.Clear();
@@ -123,6 +128,7 @@ internal sealed class LabelDictionary
 
 	public void RemoveAll()
 	{
+		noneventKeysCache = null;
 		Initialized = false;
 		count = 0;
 		foreach ((_, var array) in eventLabelDic)
