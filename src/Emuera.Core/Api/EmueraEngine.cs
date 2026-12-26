@@ -690,9 +690,15 @@ namespace MinorShift.Emuera.Api
 							{
 								div.GetLayout(lineY, clientH, out var hitRect, out var divClip, out _);
 								var bound = Rectangle.Intersect(hitRect, divClip);
+								// EraFlow: div の箱全体をボタンに含めると、画像付き div が
+								// 巨大なボタンになる。高さは最大 2 行に制限する。
+								bound = new Rectangle(bound.X, bound.Y, bound.Width, Math.Min(bound.Height, 2 * lineH));
 								rect = rect is Rectangle r ? Rectangle.Union(r, bound) : bound;
 							}
 				}
+				// EraFlow: 最終的なボタン高さは最大 2 行まで。
+				if (rect is Rectangle h && h.Height > 2 * lineH)
+					rect = new Rectangle(h.X, h.Y, h.Width, 2 * lineH);
 				if (visibleOnly)
 				{
 					rect = rect is Rectangle rr ? Rectangle.Intersect(rr, clip ?? Rectangle.Empty) : null;
@@ -717,13 +723,18 @@ namespace MinorShift.Emuera.Api
 			int top = int.MaxValue, bottom = int.MinValue;
 			foreach (var part in b.StrArray)
 			{
-				if (part == null || part is ConsoleDivPart) continue;
+				// EraFlow: 画像パーツの bottom は画像の高さ (数百 px) になるため、
+				// これをボタン矩形に含めると立绘枠全体がボタンとして捕獲されてしまう。
+				if (part == null || part is ConsoleDivPart || part is ConsoleImagePart) continue;
 				top = Math.Min(top, part.Top);
 				bottom = Math.Max(bottom, part.Bottom);
 			}
 			if (top == int.MaxValue) return null;
 			bottom = Math.Max(top + 1, bottom);
-			return new Rectangle(b.PointX, lineY + top, b.Width, bottom - top);
+			// EraFlow: ボタンの高さは最大 2 行まで (画面側の選択ボタン一覧で
+			// 画像枠が巨大なボタンになるのを防ぐ)。
+			int h = Math.Min(bottom - top, 2 * lineH);
+			return new Rectangle(b.PointX, lineY + top, b.Width, h);
 		}
 
 		/// <summary>div の子行を辿る。子行の Y は DrawTo と同じく contentTop から行高ずつ。</summary>
