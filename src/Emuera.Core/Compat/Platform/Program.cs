@@ -19,7 +19,7 @@ namespace MinorShift.Emuera
 		public static void Initialize(string gameDir)
 		{
 			MinorShift.Emuera.Compat.CasePath.Index(gameDir);
-			MinorShift.Emuera.Compat.EnumFilesCache.Clear();
+			MinorShift.Emuera.Compat.FileTreeCache.Initialize(gameDir);
 			// Shift_JIS の CSV / ERB を読むために必須
 			System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
 			MinorShift.Emuera.GameView.PuchiGraphics.Reset();

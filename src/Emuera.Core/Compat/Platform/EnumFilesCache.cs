@@ -1,31 +1,28 @@
-// EraFlow modification: ENUMFILES の結果をディレクトリの mtime 付きでキャッシュする。
+// EraFlow modification: ENUMFILES の列挙を FileTreeCache (永続ファイルツリー) から行う。
 //
-// 読込直後 (SYSTEM_LOADEND) に同じフォルダ・同じパターンの ENUMFILES が繰り返し
-// 呼ばれることがあるため、列挙結果をディレクトリの更新時刻とともに保持する。
-// 増減があればそのディレクトリの mtime が変わる (Android の FUSE で確認済み) 。
+// ENUMFILES の引数は毎回異なるパターン・ディレクトリで、従来のキャッシュでは
+// 実質ヒットしなかった。ゲームフォルダ全体のファイル名一覧を mtime 付きで
+// 保持する FileTreeCache を使い、FUSE 越しの列挙を一切行わずに結果を返す。
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using F = System.IO.File;
+using System.IO.Enumeration;
 using SDir = System.IO.Directory;
 
 namespace MinorShift.Emuera.Compat;
 
 public static class EnumFilesCache
 {
-	const int MaxEntries = 1024;
-
-	sealed class Entry
+	static readonly EnumerationOptions AllOptions = new()
 	{
-		public string[] Files;
-		public (string Dir, long Ticks)[] Stamps;
-	}
-
-	// キーは絶対パスを含む (Ordinal) 。異なるゲームの結果が混ざらない。
-	static readonly ConcurrentDictionary<string, Entry> cache = new(StringComparer.Ordinal);
-	// 呼び出し側 (Config.CaseInsensitiveTopDirectory) と同じ条件。
+		RecurseSubdirectories = true,
+		MatchCasing = MatchCasing.CaseInsensitive,
+		MatchType = MatchType.Win32,
+		AttributesToSkip = 0,
+		IgnoreInaccessible = true,
+		ReturnSpecialDirectories = false,
+	};
 	static readonly EnumerationOptions TopOptions = new()
 	{
 		RecurseSubdirectories = false,
@@ -38,115 +35,17 @@ public static class EnumFilesCache
 
 	/// <summary>
 	/// Directory.EnumerateFiles(dir, pattern, option) と同じ結果を返す。
-	/// ルートが無い・読めない場合は呼び出し側と同じ例外を投げる。
+	/// ゲームフォルダ内は FileTreeCache から、外側は通常の列挙を使う。
 	/// </summary>
 	public static string[] GetFiles(string dir, string pattern, bool recurse)
 	{
-		string key = dir + "\0" + pattern + "\0" + (recurse ? "1" : "0");
-		if (cache.TryGetValue(key, out var hit) && IsFresh(hit))
-			return hit.Files;
+		if (pattern == null || pattern.IndexOfAny(['/', '\\']) >= 0)
+			return Fallback(dir, pattern, recurse);
 
-		var entry = Scan(dir, pattern, recurse);
-		if (entry.Stamps != null)
-		{
-			if (cache.Count >= MaxEntries)
-				cache.Clear();
-			cache[key] = entry;
-		}
-		return entry.Files;
-	}
+		string translated = (pattern.Length == 0 || pattern == ".")
+			? "*"
+			: FileSystemName.TranslateWin32Expression(pattern);
 
-	static bool IsFresh(Entry entry)
-	{
-		foreach (var (dir, ticks) in entry.Stamps)
-			if (Mtime(dir) != ticks)
-				return false;
-		// 一部のファイルシステムではファイル削除でディレクトリの mtime が
-		// 更新されないため、結果に含まれるファイルの存在も確認する。
-		foreach (var file in entry.Files)
-			if (!F.Exists(file))
-				return false;
-		return true;
-	}
-
-	static long Mtime(string dir)
-	{
-		try
-		{
-			if (!SDir.Exists(dir))
-				return 0;
-			return SDir.GetLastWriteTimeUtc(dir).Ticks;
-		}
-		catch
-		{
-			return 0;
-		}
-	}
-
-	static Entry Scan(string dir, string pattern, bool recurse)
-	{
-		// 走査中にディレクトリが増減したら捨ててやり直す。2 回続けて変わったら
-		// キャッシュせず、そのときの結果だけ返す (キャッシュすると古いまま残る) 。
-		for (int attempt = 0; attempt < 2; attempt++)
-		{
-			var files = new List<string>();
-			var stamps = new List<(string, long)>();
-			var pending = new Stack<string>();
-			pending.Push(dir);
-			bool changed = false;
-			while (pending.Count > 0)
-			{
-				string current = pending.Pop();
-				long before = Mtime(current);
-				if (before <= 0)
-				{
-					if (current == dir)
-						throw new DirectoryNotFoundException(current);
-					changed = true;
-					break;
-				}
-				string[] found;
-				string[] subdirs;
-				try
-				{
-					found = SDir.GetFiles(current, pattern, TopOptions);
-					subdirs = recurse ? SDir.GetDirectories(current, "*", TopOptions) : Array.Empty<string>();
-				}
-				catch (UnauthorizedAccessException) when (current != dir)
-				{
-					changed = true;
-					break;
-				}
-				catch (IOException) when (current != dir)
-				{
-					changed = true;
-					break;
-				}
-				long after = Mtime(current);
-				if (after != before || after <= 0)
-				{
-					changed = true;
-					break;
-				}
-				files.AddRange(found);
-				stamps.Add((current, after));
-				for (int i = 0; i < subdirs.Length; i++)
-					pending.Push(subdirs[i]);
-			}
-			if (!changed)
-			{
-				var arr = files.ToArray();
-				Array.Sort(arr, StringComparer.OrdinalIgnoreCase);
-				return new Entry { Files = arr, Stamps = stamps.ToArray() };
-			}
-		}
-
-		// 変化が続いている: キャッシュせず、その場で一回だけ数える。
-		return new Entry { Files = ScanUncached(dir, pattern, recurse), Stamps = null };
-	}
-
-	static string[] ScanUncached(string dir, string pattern, bool recurse)
-	{
 		var files = new List<string>();
 		var pending = new Stack<string>();
 		pending.Push(dir);
@@ -154,15 +53,27 @@ public static class EnumFilesCache
 		while (pending.Count > 0)
 		{
 			string current = pending.Pop();
-			try
+			if (FileTreeCache.TryGetEntries(current, out var entries, out var subdirs))
 			{
-				files.AddRange(SDir.GetFiles(current, pattern, TopOptions));
+				for (int i = 0; i < entries.Length; i++)
+					if (FileSystemName.MatchesWin32Expression(translated.AsSpan(), NameSpan(entries[i]), true))
+						files.Add(entries[i]);
 				if (recurse)
-					foreach (var sub in SDir.GetDirectories(current, "*", TopOptions))
-						pending.Push(sub);
+					for (int i = 0; i < subdirs.Length; i++)
+						pending.Push(subdirs[i]);
 			}
-			catch (UnauthorizedAccessException) when (!root) { }
-			catch (IOException) when (!root) { }
+			else
+			{
+				try
+				{
+					files.AddRange(SDir.GetFiles(current, pattern, TopOptions));
+					if (recurse)
+						foreach (var sub in SDir.GetDirectories(current, "*", TopOptions))
+							pending.Push(sub);
+				}
+				catch (UnauthorizedAccessException) when (!root) { }
+				catch (IOException) when (!root) { }
+			}
 			root = false;
 		}
 		var arr = files.ToArray();
@@ -170,5 +81,16 @@ public static class EnumFilesCache
 		return arr;
 	}
 
-	public static void Clear() => cache.Clear();
+	static ReadOnlySpan<char> NameSpan(string path)
+	{
+		int sep = path.LastIndexOfAny(['/', '\\']);
+		return sep < 0 ? path.AsSpan() : path.AsSpan(sep + 1);
+	}
+
+	static string[] Fallback(string dir, string pattern, bool recurse)
+	{
+		var arr = SDir.GetFiles(dir, pattern ?? "*", recurse ? AllOptions : TopOptions);
+		Array.Sort(arr, StringComparer.OrdinalIgnoreCase);
+		return arr;
+	}
 }
