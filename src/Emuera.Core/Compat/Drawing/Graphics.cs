@@ -247,11 +247,31 @@ namespace System.Drawing
 			if (CompositingMode == CompositingMode.SourceCopy)
 				paint.BlendMode = SKBlendMode.Src;
 
+			// GDI+ は負の幅/高さの dest 矩形を「その方向に反転して描く」仕様だが、
+			// SkiaSharp は逆順の SKRect をそのまま渡すと何も描かない。
+			// 上流の <img width='-n'> (肖像の左右反転) はこの指定を使うので、
+			// 矩形を正の向きに直し、反転が必要ならキャンバス側で鏡像にしてから描く。
+			float sl = src.Left, sr = src.Right, st = src.Top, sb = src.Bottom;
+			bool flipX = sr < sl, flipY = sb < st;
+			if (flipX) { (sl, sr) = (sr, sl); }
+			if (flipY) { (st, sb) = (sb, st); }
+			float dl = dest.Left, dr = dest.Right, dt = dest.Top, db = dest.Bottom;
+			if (dr < dl) { flipX = !flipX; (dl, dr) = (dr, dl); }
+			if (db < dt) { flipY = !flipY; (dt, db) = (db, dt); }
+
 			var (skImage, owned) = SourceImage(image);
+			if (flipX || flipY)
+			{
+				canvas.Save();
+				canvas.Translate(flipX ? dl + dr : 0, flipY ? dt + db : 0);
+				canvas.Scale(flipX ? -1 : 1, flipY ? -1 : 1);
+			}
 			canvas.DrawImage(skImage,
-				new SKRect(src.Left, src.Top, src.Right, src.Bottom),
-				new SKRect(dest.Left, dest.Top, dest.Right, dest.Bottom),
+				new SKRect(sl, st, sr, sb),
+				new SKRect(dl, dt, dr, db),
 				Sampling, paint);
+			if (flipX || flipY)
+				canvas.Restore();
 			if (owned)
 				skImage.Dispose();
 		}
