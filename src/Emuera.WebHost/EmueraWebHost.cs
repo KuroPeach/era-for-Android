@@ -461,7 +461,7 @@ namespace MinorShift.Emuera.WebHost
 			try
 			{
 				var items = engine.GetVisibleButtons()
-					.Select(b => new { text = b.Text, x = b.X, y = b.Y, w = b.W, h = b.H })
+					.Select((b, i) => new { i, text = b.Text, x = b.X, y = b.Y, w = b.W, h = b.H })
 					.ToArray();
 				Send(new { t = "buttons", items });
 			}
@@ -705,6 +705,11 @@ namespace MinorShift.Emuera.WebHost
 					{
 						case "click":
 							tapResult = engine.Click(GetInt(root, "x"), GetInt(root, "y"), GetBool(root, "right"));
+							break;
+
+						// 選択ボタン一覧の添字で直接押す (座標命中に依存しない)
+						case "clickIndex":
+							tapResult = engine.ClickVisibleButtonIndex(GetInt(root, "i"));
 							break;
 
 						// ポインタ移動だけの通知 (PC のマウス)。上流の MoveMouse は

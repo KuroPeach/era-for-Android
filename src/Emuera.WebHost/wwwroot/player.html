@@ -396,6 +396,7 @@ function renderBig(items){
     if(!t||seen.has(t))continue;
     seen.add(t);clean.push({...it,text:t});
   }
+  window.__bigItems=items||[];
   $('bigCount').textContent=clean.length?clean.length+' 个':'';
   scheduleFit();
   if(!clean.length){$('bigList').innerHTML='<div class="bigempty">当前画面没有可点击的按钮。<br>如果刚换过画面，点右上角返回重开一次。</div>';return}
@@ -404,7 +405,11 @@ function renderBig(items){
     b.onclick=()=>{
       const it=clean[Number(b.dataset.bi)];
       vibrate();
-      send({t:'click',x:it.x+Math.round(it.w/2),y:it.y+Math.round(it.h/2),right:false,id:Date.now()%1000000});
+      if(typeof it.i==='number'&&window.__bigItems[it.i]){
+        send({t:'clickIndex',i:it.i,id:Date.now()%1000000});
+      }else{
+        send({t:'click',x:it.x+Math.round(it.w/2),y:it.y+Math.round(it.h/2),right:false,id:Date.now()%1000000});
+      }
       // 保持面板常驻：era 换画面后按钮会变，稍等一下重新抓一份
       setTimeout(()=>{if(!$('bigPanel').hidden)send({t:'buttons'})},450);
     };

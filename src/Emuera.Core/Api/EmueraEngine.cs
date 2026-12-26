@@ -783,6 +783,27 @@ namespace MinorShift.Emuera.Api
 		public sealed record ButtonRect(string Text, int X, int Y, int W, int H, long? Input, string? Inputs);
 
 		/// <summary>
+		/// 画面ボタンを「座標ではなくオブジェクト」で直接押す。
+		/// 選択ボタン一覧 (GetVisibleButtons と同じ順序) の添字を指定する。
+		/// 文字色・画像・div が混在する行でも、矩形中心が文字パーツを外れて
+		/// 命中しない問題が起きない。
+		/// </summary>
+		public EmueraTapResult ClickVisibleButtonIndex(int index)
+		{
+			if (console == null || index < 0)
+				return EmueraTapResult.NoTarget;
+			long gen = console.LastButtonGeneration;
+			var buttons = CollectButtons(gen, visibleOnly: true);
+			if (index >= buttons.Count)
+				return EmueraTapResult.NoTarget;
+			var (b, _) = buttons[index];
+			var str = console.InputStringOf(b);
+			if (str == null)
+				return EmueraTapResult.NoTarget;
+			return SubmitInput(str);
+		}
+
+		/// <summary>
 		/// 文字列で一致するボタンを押す。キーワードは前から順に試す。
 		/// 見つからなければ false。
 		/// </summary>

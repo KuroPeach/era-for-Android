@@ -1,0 +1,61 @@
+diff --git a/upstream/emuera.em/Emuera/UI/Game/EmueraConsole.cs b/upstream/emuera.em/Emuera/UI/Game/EmueraConsole.cs
+index 9cfdc82..cfe5591 100644
+--- a/upstream/emuera.em/Emuera/UI/Game/EmueraConsole.cs
++++ b/upstream/emuera.em/Emuera/UI/Game/EmueraConsole.cs
+@@ -398,28 +398,37 @@ internal sealed partial class EmueraConsole : IDisposable
+ 	{
+ 		get
+ 		{
+-			if (selectingButton == null)
+-				return null;
+-			if (state == ConsoleState.Error)
+-				return selectingButton.Inputs;
+-			if (state != ConsoleState.WaitInput)
+-				return null;
+-			#region EE_BINPUT
+-			if ((inputReq.InputType == InputType.IntValue || inputReq.InputType == InputType.IntButton) && selectingButton.IsInteger)
+-				return selectingButton.Input.ToString();
+-			if (inputReq.InputType == InputType.StrValue || inputReq.InputType == InputType.StrButton)
+-				return selectingButton.Inputs;
+-			#endregion
+-			#region EE_INPUTANY
+-			if (inputReq.InputType == InputType.AnyValue && selectingButton.IsInteger)
+-				return selectingButton.Input.ToString();
+-			if (inputReq.InputType == InputType.AnyValue)
+-				return selectingButton.Inputs;
+-			#endregion
+-			return null;
++			return InputStringOf(selectingButton);
+ 		}
+ 	}
+ 
++	/// <summary>
++	/// EraFlow: 指定ボタンが現在の入力要求に対して返す文字列を返す。
++	/// 選択ボタン一覧からの直接クリックで、座標の当たり判定を経由せずに使う。
++	/// </summary>
++	internal string InputStringOf(ConsoleButtonString button)
++	{
++		if (button == null)
++			return null;
++		if (state == ConsoleState.Error)
++			return button.Inputs;
++		if (state != ConsoleState.WaitInput)
++			return null;
++		#region EE_BINPUT
++		if ((inputReq.InputType == InputType.IntValue || inputReq.InputType == InputType.IntButton) && button.IsInteger)
++			return button.Input.ToString();
++		if (inputReq.InputType == InputType.StrValue || inputReq.InputType == InputType.StrButton)
++			return button.Inputs;
++		#endregion
++		#region EE_INPUTANY
++		if (inputReq.InputType == InputType.AnyValue && button.IsInteger)
++			return button.Input.ToString();
++		if (inputReq.InputType == InputType.AnyValue)
++			return button.Inputs;
++		#endregion
++		return null;
++	}
++
+ 	public async Task Initialize()
+ 	{
+ 		var boottimeDebugStopwatch = Stopwatch.StartNew();

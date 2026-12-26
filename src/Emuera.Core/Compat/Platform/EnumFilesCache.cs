@@ -53,6 +53,11 @@ public static class EnumFilesCache
 		while (pending.Count > 0)
 		{
 			string current = pending.Pop();
+			if (FileTreeCache.IsExcludedTopDir(current))
+			{
+				root = false;
+				continue;
+			}
 			if (FileTreeCache.TryGetEntries(current, out var entries, out var subdirs))
 			{
 				for (int i = 0; i < entries.Length; i++)
