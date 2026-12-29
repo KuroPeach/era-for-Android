@@ -390,13 +390,19 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
   else send({t:'clickText',k:['返回','取消','归返','结束','完毕','否','戻る']});
 });
 
-function renderBig(items){
+function renderBig(items,offscreen){
   // 去掉纯空白与重复文本，era 的按钮常带前后空格
   const seen=new Set(),clean=[];
   for(const it of (items||[])){
     const t=String(it.text||'').trim();
     if(!t||seen.has(t))continue;
     seen.add(t);clean.push({...it,text:t});
+  }
+  // 可视区外 (外屏矮画布) 的 div 按钮也一并列出来，点它走 clickInput
+  for(const it of (offscreen||[])){
+    const t=String(it.text||'').trim();
+    if(!t||seen.has(t))continue;
+    seen.add(t);clean.push({text:t,input:it.input,offscreen:true});
   }
   window.__bigItems=items||[];
   $('bigCount').textContent=clean.length?clean.length+' 个':'';
@@ -407,7 +413,9 @@ function renderBig(items){
     b.onclick=()=>{
       const it=clean[Number(b.dataset.bi)];
       vibrate();
-      if(typeof it.i==='number'&&window.__bigItems[it.i]){
+      if(it.offscreen){
+        send({t:'clickInput',v:String(it.input==null?'':it.input),id:Date.now()%1000000});
+      }else if(typeof it.i==='number'&&window.__bigItems[it.i]){
         send({t:'clickIndex',i:it.i,id:Date.now()%1000000});
       }else{
         send({t:'click',x:it.x+Math.round(it.w/2),y:it.y+Math.round(it.h/2),right:false,id:Date.now()%1000000});
@@ -450,7 +458,7 @@ function settingsSave(){native('settings',setting)}
 function applySettings(){setting.scale=Math.max(.8,Math.min(2,Number(setting.scale)||1));$('scale').value=Math.round(setting.scale*100);$('scaleValue').value=Math.round(setting.scale*100)+'%';for(const id of ['images','haptic','left'])$(id).setAttribute('aria-checked',String(!!setting[id]));$('app').classList.toggle('left',!!setting.left);send({t:'images',v:setting.images});pan=0;layoutImage();requestResize();applyCompact();scheduleFitSoon();}
 function applyCompact(){document.body.classList.toggle('compact',!!setting.compact);$('compact').setAttribute('aria-checked',String(!!setting.compact));$('collapse').setAttribute('aria-label',setting.compact?'展开侧栏':'收起侧栏')}
 window.Era={title:v=>{$('title').textContent=v;document.title=v+' · era for Android'},settings:v=>{setting={...setting,...v};applySettings()},error:message};
-function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});requestResize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':superSample=m.ss||1;engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items);padLabel(m.items);break;case 'log':renderLog(m.lines);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
+function connect(){clearTimeout(retryTimer);if(ws){ws.onclose=null;ws.close()}$('status').textContent='连接中';ws=new WebSocket(`ws://${location.host}/ws${token?'?token='+encodeURIComponent(token):''}`);ws.binaryType='arraybuffer';ws.onopen=()=>{retries=0;$('connection').classList.remove('on');send({t:'hello',binary:true});send({t:'images',v:setting.images});requestResize()};ws.onmessage=e=>{if(e.data instanceof ArrayBuffer){frame(e.data);return}let m;try{m=JSON.parse(e.data)}catch{return}switch(m.t){case 'title':window.Era.title(m.v);break;case 'metrics':superSample=m.ss||1;engineW=m.w;engineH=m.h;lineHeight=m.lineHeight;layoutImage();break;case 'state':singleInput=!!m.single;setState(m.v);break;case 'input':text.value=m.v;break;case 'tap':inFlight=false;updateInput();if(m.v==='notarget')message('请使用数字输入或选择游戏选项',true);break;case 'scrollstate':scrollState(m.s,m.max);break;case 'tip':if(m.v && !m.v.includes('フォント'))message(m.v);break;case 'close':message('本次游戏已结束');break;case 'reboot':message('请返回游戏库重新打开游戏');break;case 'configList':renderConfig(m.items);break;case 'buttons':renderBig(m.items,m.offscreen);padLabel(m.items);break;case 'log':renderLog(m.lines);break;case 'error':message(m.v);setState('error');break;}};ws.onclose=()=>{ready=false;inFlight=false;updateInput();$('status').textContent='已断开';$('status').classList.add('bad');if(retries++<3)retryTimer=setTimeout(connect,1000);else $('connection').classList.add('on')};ws.onerror=()=>{};}
 async function frame(buffer){const d=new DataView(buffer);if(d.byteLength<16||d.getUint8(0)!==69||d.getUint8(1)!==77)return;scrollState(d.getInt32(8,true),d.getInt32(12,true));const blob=new Blob([buffer.slice(16)],{type:'image/png'}),url=URL.createObjectURL(blob);const pre=new Image();pre.onload=()=>{const old=frameURL;frameURL=url;screen.src=url;engineW=Math.round(pre.naturalWidth/superSample);engineH=Math.round(pre.naturalHeight/superSample);layoutImage();if(old)URL.revokeObjectURL(old);send({t:'ack'});};pre.onerror=()=>{URL.revokeObjectURL(url);send({t:'ack'})};pre.src=url;}
 function scrollState(s,max){scrollPos=s;scrollMax=max;$('latest').hidden=s>=max;}
 function setState(v){state=v;ready=!['loading','busy','void','none','error'].includes(v);if(v!=='busy')inFlight=false;const labels={loading:'加载中',busy:'运行中',integer:'数字输入',string:'文字输入',any:'等待输入',enter:'继续',mouse:'选择选项',void:'等待中',none:'就绪',error:'游戏错误',nomouse:'数字输入'};$('status').textContent=singleInput?'单键输入':labels[v]||'就绪';if(!$('kbFloat').hidden)$('kbState').textContent=$('status').textContent;$('status').classList.toggle('bad',v==='error');clearTimeout(busyTimer);if(v==='busy')busyTimer=setTimeout(()=>$('processing').classList.add('on'),400);else $('processing').classList.remove('on');text.inputMode=v==='string'||manualKeyboard?'text':'none';text.placeholder=v==='string'||manualKeyboard?'输入文字':v==='enter'?'点击继续':'输入数字';$('sendLabel').textContent=v==='enter'?'继续':'确认';updateInput();}

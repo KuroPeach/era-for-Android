@@ -463,7 +463,12 @@ namespace MinorShift.Emuera.WebHost
 				var items = engine.GetVisibleButtons()
 					.Select((b, i) => new { i, text = b.Text, x = b.X, y = b.Y, w = b.W, h = b.H })
 					.ToArray();
-				Send(new { t = "buttons", items });
+				// 外屏矮画布下 div 内按钮可能落在可视区外；单列一组 offscreen
+				// 让前端也能显示并按下（不占用可见按钮的 clickIndex）。
+				var offscreen = engine.GetOffscreenDivButtons()
+					.Select(b => new { text = b.Text, input = b.Inputs })
+					.ToArray();
+				Send(new { t = "buttons", items, offscreen });
 			}
 			catch (Exception e) { Log?.Invoke("ボタン取得に失敗: " + e.Message); }
 		}
@@ -710,6 +715,12 @@ namespace MinorShift.Emuera.WebHost
 						// 選択ボタン一覧の添字で直接押す (座標命中に依存しない)
 						case "clickIndex":
 							tapResult = engine.ClickVisibleButtonIndex(GetInt(root, "i"));
+							break;
+
+						// 画面外 div ボタンを入力文字列で直接押す
+						case "clickInput":
+							tapResult = engine.ClickButtonByInput(
+								root.TryGetProperty("v", out var civ) ? civ.GetString() ?? string.Empty : string.Empty);
 							break;
 
 						// ポインタ移動だけの通知 (PC のマウス)。上流の MoveMouse は

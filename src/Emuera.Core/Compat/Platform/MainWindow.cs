@@ -263,11 +263,13 @@ namespace MinorShift.Emuera.Forms
 				return EmueraTapResult.Accepted;
 			}
 
-			// 通常の選択肢: ボタンの入力文字列を入力欄に入れて確定する
+			// 通常の選択肢: ボタンの入力文字列を入力欄に入れて確定する。
+			// EraFlow: 上流の PressEnterKey は escapedParts の表示範囲で再検証するので、
+			// 外屏のように div がスクロール範囲外にあると、MoveMouse で一旦選べた
+			// ボタンでもここで拒否される。MoveMouse が選んだボタンを直接確定する。
 			if (str != null && button == MouseButtons.Left)
 			{
-				TextBox.Text = str;
-				PressEnterKey(false, true);
+				Console.PressButtonInput(str);
 				return EmueraTapResult.Accepted;
 			}
 

@@ -781,6 +781,24 @@ namespace MinorShift.Emuera.Api
 
 		/// <summary>画面ボタン 1 個分。Input は整数ボタン、Inputs は文字列ボタン。</summary>
 		public sealed record ButtonRect(string Text, int X, int Y, int W, int H, long? Input, string? Inputs);
+		/// <summary>画面外 (スクロール範囲外) の直近 div 内ボタン。座標は持たない。</summary>
+		public sealed record ButtonRectOffscreen(string Text, string? Inputs);
+
+		/// <summary>直近ログの div 内で、現在の表示範囲外にあるボタン。</summary>
+		public ButtonRectOffscreen[] GetOffscreenDivButtons()
+		{
+			if (console?.DisplayLineList == null) return [];
+			long gen = console.LastButtonGeneration;
+			var visible = new HashSet<string>(GetVisibleButtons().Select(b => b.Text));
+			var result = new List<ButtonRectOffscreen>();
+			foreach (var (b, _) in RecentButtons(gen))
+			{
+				var text = b.ToString() ?? string.Empty;
+				if (!visible.Add(text)) continue;
+				result.Add(new ButtonRectOffscreen(text, b.IsInteger ? b.Input.ToString() : b.Inputs));
+			}
+			return result.ToArray();
+		}
 
 		/// <summary>
 		/// 画面ボタンを「座標ではなくオブジェクト」で直接押す。
