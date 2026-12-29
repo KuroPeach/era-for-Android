@@ -39,6 +39,22 @@ internal sealed class ConsoleEscapedParts
 	/// </summary>
 	public static bool Changed { get; private set; }
 	/// <summary>
+	/// EraFlow: 最近 minLine 行以降に登録された div だけを返す。
+	/// 表示範囲 (top/bottom) で絞る escapedParts と違い、画面高さが足りず
+	/// スクロール範囲外に出た div も拾えるが、古いログのボタンは除外する。
+	/// 新しい順に返すので、同じ入力値のボタンが複数ある場合は直近の画面が優先される。
+	/// </summary>
+	public static IEnumerable<AConsoleDisplayNode> RecentParts(int minLine)
+	{
+		lock (sync)
+			return dt.AsEnumerable()
+				.Where(r => r[ROW_LINE] is int line && line >= minLine
+					&& r[ROW_ID] is long id && parts.TryGetValue(id, out _))
+				.OrderByDescending(r => (int)r[ROW_LINE])
+				.Select(r => parts[(long)r[ROW_ID]])
+				.ToArray();
+	}
+	/// <summary>
 	/// 前回GetPartsInRangeを行った時と状況が変わったらfalseを返す。
 	/// 重複計算防止用。
 	/// </summary>

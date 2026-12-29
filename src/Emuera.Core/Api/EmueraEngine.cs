@@ -810,7 +810,9 @@ namespace MinorShift.Emuera.Api
 			if (console == null || string.IsNullOrEmpty(input))
 				return EmueraTapResult.NoTarget;
 			long gen = console.LastButtonGeneration;
-			foreach (var (b, _) in CollectButtons(gen, visibleOnly: false))
+			// CollectButtons(false) は表示行しか辿らない。abs div 内のボタンは
+			// EscapedParts に入るので、そこも含めて全世代一致のボタンを探す。
+			foreach (var (b, _) in RecentButtons(gen))
 			{
 				if (console.InputStringOf(b) != input)
 					continue;
@@ -819,6 +821,28 @@ namespace MinorShift.Emuera.Api
 					return res;
 			}
 			return EmueraTapResult.NoTarget;
+		}
+
+		/// <summary>現在世代のボタン (表示行 + 直近ログの div 内)。古いログのボタンは混入させない。</summary>
+		IEnumerable<(ConsoleButtonString Button, Rectangle Rect)> RecentButtons(long gen)
+		{
+			var lines = console?.DisplayLineList;
+			if (lines == null) yield break;
+			// 直近 80 行 (外屏 ~39 行の 2 画面分) に限定。古いログの div ボタンは拾わない。
+			int minLineNo = Math.Max(0, (int)console.GetLineNo - 80);
+			var seen = new HashSet<ConsoleButtonString>();
+			foreach (var line in lines)
+				foreach (var b in line.Buttons)
+					if (b != null && b.IsButton && b.Generation == gen && seen.Add(b))
+						yield return (b, Rectangle.Empty);
+			foreach (var part in console.RecentEscapedDivs(minLineNo))
+			{
+				if (part is not ConsoleDivPart div) continue;
+				foreach (var line in div.Children)
+					foreach (var b in line.Buttons)
+						if (b != null && b.IsButton && b.Generation == gen && seen.Add(b))
+							yield return (b, Rectangle.Empty);
+			}
 		}
 
 		/// <summary>

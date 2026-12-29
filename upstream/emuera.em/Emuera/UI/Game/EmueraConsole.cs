@@ -937,13 +937,13 @@ internal sealed partial class EmueraConsole : IDisposable
 	/// スクリプト実行。RefreshStringsはしないので呼び出し側がすること
 	/// </summary>
 	/// <param name="input"></param>
-	private void RunEmueraProgram(string input)
+	private void RunEmueraProgram(string input, bool skipButtonCheck = false)
 	{
 		//入力文字列の表示処理を行わない場合はstr == null
 		if (input != null)
 		{
 			//INPUT文字列をPRINTする処理など
-			if (!doInputToEmueraProgram(input))
+			if (!doInputToEmueraProgram(input, skipButtonCheck))
 				return;
 			if (state == ConsoleState.Error)
 				return;
@@ -967,12 +967,35 @@ internal sealed partial class EmueraConsole : IDisposable
 		newGeneration();
 	}
 
-	private bool doInputToEmueraProgram(string str)
+	private bool doInputToEmueraProgram(string str, bool skipButtonCheck = false)
 	{
 		if (state == ConsoleState.WaitInput)
 		{
 			long inputValue;
 			List<AConsoleDisplayNode> ep;
+
+			// EraFlow: 画面上のボタンを object 経由で直接押すときは、
+			// 表示範囲 (escapedParts) による再検証を飛ばして入力を確定する。
+			// これによりスクロール位置や画面高さでボタンが一覧から外れても
+			// 押したボタン自身は確実に効く。
+			if (skipButtonCheck && (inputReq.InputType == InputType.IntButton || inputReq.InputType == InputType.StrButton))
+			{
+				if (inputReq.InputType == InputType.IntButton)
+				{
+					if (!long.TryParse(str, out inputValue))
+						return false;
+					process.InputInteger(inputValue);
+				}
+				else
+					process.InputString(str ?? string.Empty);
+				stopTimer();
+				Print(str);
+				inputed = true;
+				PrintFlush(false);
+				if (window.TextBoxPosChanged)
+					window.ResetTextBoxPos();
+				return true;
+			}
 
 			switch (inputReq.InputType)
 			{
@@ -1250,6 +1273,23 @@ internal sealed partial class EmueraConsole : IDisposable
 		RefreshStrings(true);
 	}
 	#endregion
+
+	/// <summary>
+	/// EraFlow: 画面ボタン object から直接入力を確定する (座標当たり判定・表示範囲検証なし)。
+	/// </summary>
+	public void PressButtonInput(string input)
+	{
+		inProcess = true;
+		try
+		{
+			RunEmueraProgram(input, skipButtonCheck: true);
+		}
+		finally
+		{
+			inProcess = false;
+		}
+		RefreshStrings(true);
+	}
 
 	public void PressEnterKey(bool keySkip, string input, bool changedByMouse)
 	{
@@ -1708,6 +1748,9 @@ internal sealed partial class EmueraConsole : IDisposable
 			return escapedParts;
 		}
 	}
+	/// <summary>EraFlow: 直近 minLine 行以内に登録された div パーツ (数字入力用)。</summary>
+	public IEnumerable<AConsoleDisplayNode> RecentEscapedDivs(int minLine)
+		=> ConsoleEscapedParts.RecentParts(minLine);
 	#endregion
 	#region EM_私家版_imgマースク
 	public int GetLinePointY(int lineNo)

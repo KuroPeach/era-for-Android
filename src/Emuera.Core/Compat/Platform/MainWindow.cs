@@ -325,7 +325,9 @@ namespace MinorShift.Emuera.Forms
 			string str = Console.InputStringOf(button);
 			if (str == null)
 				return EmueraTapResult.NoTarget;
-			ReturnToLatestLine();
+			// 注意: ここで ReturnToLatestLine() すると EscapedParts が再計算され、
+			// たった今ボタン一覧から取った button が入力待ちの検証対象から外れることがある。
+			// ボタン object を直接押す経路ではスクロールを動かさない。
 			if (Console.IsWaitingPrimitive)
 			{
 				Console.MouseDown(new Point(button.PointX, 0), rightButton ? MouseButtons.Right : MouseButtons.Left);
@@ -342,8 +344,7 @@ namespace MinorShift.Emuera.Forms
 			}
 			if (rightButton)
 				return EmueraTapResult.NoTarget;
-			TextBox.Text = str;
-			PressEnterKey(false, true);
+			Console.PressButtonInput(str);
 			return EmueraTapResult.Accepted;
 		}
 
