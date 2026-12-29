@@ -732,7 +732,14 @@ namespace MinorShift.Emuera.WebHost
 							break;
 
 						case "submit":
-							tapResult = engine.SubmitInput(root.TryGetProperty("v", out var v) ? v.GetString() : string.Empty);
+							{
+								string input = root.TryGetProperty("v", out var v) ? v.GetString() ?? string.Empty : string.Empty;
+								// 画面に出ているボタンと一致するなら、ボタン object 経由で鼠入力として
+								// 確定する (ONEINPUT 制限で "9999" → "9" に切られるのを防ぐ)。
+								tapResult = engine.ClickButtonByInput(input);
+								if (tapResult == EmueraTapResult.NoTarget)
+									tapResult = engine.SubmitInput(input);
+							}
 							break;
 
 						case "enter":

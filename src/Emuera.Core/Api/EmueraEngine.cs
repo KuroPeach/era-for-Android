@@ -797,10 +797,28 @@ namespace MinorShift.Emuera.Api
 			if (index >= buttons.Count)
 				return EmueraTapResult.NoTarget;
 			var (b, _) = buttons[index];
-			var str = console.InputStringOf(b);
-			if (str == null)
+			return window.HandleClickButton(b);
+		}
+
+		/// <summary>
+		/// 画面上のボタンを表示文字列で直接押す (座標・一覧添字に依存しない)。
+		/// 数値キーパッドから "9999" などを入力したときも、ONEINPUT 制限で
+		/// 先頭 1 文字に切られないようボタン object 経由で鼠入力として確定する。
+		/// </summary>
+		public EmueraTapResult ClickButtonByInput(string input)
+		{
+			if (console == null || string.IsNullOrEmpty(input))
 				return EmueraTapResult.NoTarget;
-			return SubmitInput(str);
+			long gen = console.LastButtonGeneration;
+			foreach (var (b, _) in CollectButtons(gen, visibleOnly: false))
+			{
+				if (console.InputStringOf(b) != input)
+					continue;
+				var res = window.HandleClickButton(b);
+				if (res == EmueraTapResult.Accepted)
+					return res;
+			}
+			return EmueraTapResult.NoTarget;
 		}
 
 		/// <summary>

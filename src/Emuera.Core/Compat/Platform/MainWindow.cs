@@ -307,6 +307,46 @@ namespace MinorShift.Emuera.Forms
 			return EmueraTapResult.Accepted;
 		}
 
+		/// <summary>
+		/// EraFlow: 画面上のボタンを「座標の当たり判定を通さずに」押す。
+		/// 選択ボタン一覧から得た ConsoleButtonString をそのまま渡し、
+		/// HandleClick のマウス入力ブランチと同じ入力シーケンスを流す。
+		/// これで ONEINPUT 系 (BINPUTS 等) でも "9999" が "9" に切られず、
+		/// 色付き/div 内ボタンの座標ズレも起きない。
+		/// </summary>
+		internal EmueraTapResult HandleClickButton(ConsoleButtonString button, bool rightButton = false)
+		{
+			if (!Runtime.Config.Config.UseMouse)
+				return EmueraTapResult.Disabled;
+			if (Console == null || Console.IsInProcess)
+				return EmueraTapResult.Busy;
+			if (button == null || button.Generation != Console.LastButtonGeneration)
+				return EmueraTapResult.NoTarget;
+			string str = Console.InputStringOf(button);
+			if (str == null)
+				return EmueraTapResult.NoTarget;
+			ReturnToLatestLine();
+			if (Console.IsWaitingPrimitive)
+			{
+				Console.MouseDown(new Point(button.PointX, 0), rightButton ? MouseButtons.Right : MouseButtons.Left);
+				GlobalStatic.Process.InputInteger(6, button.GetMappedColor(button.PointX, 0));
+				return EmueraTapResult.Accepted;
+			}
+			if (Console.IsWaintingInputWithMouse && !Console.IsError)
+			{
+				GlobalStatic.Process.InputInteger(3, button.GetMappedColor(button.PointX, 0));
+				GlobalStatic.Process.InputString(1, str);
+				GlobalStatic.Process.InputInteger(1, rightButton ? 2 : 1);
+				Console.PressEnterKey(rightButton, str, true);
+				return EmueraTapResult.Accepted;
+			}
+			if (rightButton)
+				return EmueraTapResult.NoTarget;
+			TextBox.Text = str;
+			PressEnterKey(false, true);
+			return EmueraTapResult.Accepted;
+		}
+
 		public void Reboot() => Host?.RequestReboot();
 
 		public void GotoTitle() => Console?.GotoTitle();
